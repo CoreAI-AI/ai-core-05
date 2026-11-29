@@ -465,7 +465,7 @@ export const Settings = ({ user }: SettingsProps) => {
                   </p>
                 </div>
 
-                 {/* 6 Animated Cards Grid */}
+               {/* 6 Animated Cards Grid (Instant 1-Click Select) */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
                   {faithOptions.map((f) => {
                     const currentActive = localStorage.getItem('coreai_faith_preference') || localSettings.faithPreference || 'universal';
@@ -476,15 +476,15 @@ export const Settings = ({ user }: SettingsProps) => {
                         type="button"
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
-onClick={() => {
-  const targetFaith = f.id as FaithPreference;
-  localStorage.setItem('coreai_faith_preference', targetFaith);
-  const updated = { ...localSettings, faithPreference: targetFaith };
-  setLocalSettings(updated);
-  updateSettings({ faithPreference: targetFaith });
-  haptics.notification('success');
-  toast.success(`${f.label} active ho gaya! Greeting: "${f.greeting}"`);
-}}
+                        onClick={() => {
+                          const targetFaith = f.id as FaithPreference;
+                          localStorage.setItem('coreai_faith_preference', targetFaith);
+                          const updated = { ...localSettings, faithPreference: targetFaith };
+                          setLocalSettings(updated);
+                          updateSettings({ faithPreference: targetFaith });
+                          haptics.notification('success');
+                          toast.success(`${f.label} active ho gaya! Greeting: "${f.greeting}"`);
+                        }}
                         className={`relative p-3.5 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
                           isSelected
                             ? 'border-primary bg-primary/10 shadow-xs ring-1 ring-primary/40'
