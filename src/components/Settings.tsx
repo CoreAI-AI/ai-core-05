@@ -476,10 +476,15 @@ export const Settings = ({ user }: SettingsProps) => {
                         type="button"
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
-                        onClick={() => {
-                          haptics.impact('light');
-                          setConfirmingFaith(f);
-                        }}
+onClick={() => {
+  const targetFaith = f.id as FaithPreference;
+  localStorage.setItem('coreai_faith_preference', targetFaith);
+  const updated = { ...localSettings, faithPreference: targetFaith };
+  setLocalSettings(updated);
+  updateSettings({ faithPreference: targetFaith });
+  haptics.notification('success');
+  toast.success(`${f.label} active ho gaya! Greeting: "${f.greeting}"`);
+}}
                         className={`relative p-3.5 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
                           isSelected
                             ? 'border-primary bg-primary/10 shadow-xs ring-1 ring-primary/40'
