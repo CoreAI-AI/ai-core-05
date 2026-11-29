@@ -34,8 +34,11 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const handleGoogleSignIn = async () => {
     try {
       setGoogleLoading(true);
+      // ChatGPT style: Vercel domain par redirect taaki user bina reload kiye chat screen pe pahuche
+      const redirectUrl = window.location.origin;
+
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: redirectUrl,
       });
 
       if (result.error) {
@@ -44,11 +47,14 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
         return;
       }
 
+      // Google OAuth user ko Google Consent Screen pe le jata hai
       if (result.redirected) {
         return;
       }
 
-      // Agar direct tokens mil gaye
+      // Agar same tab me session sync ho gaya
+      localStorage.removeItem("coreai_intro_seen");
+      localStorage.setItem("coreai_intro_source", "login");
       toast.success("Welcome to CoreAI! 🎉");
       setTimeout(() => onAuthSuccess(), 400);
     } catch (error: any) {
