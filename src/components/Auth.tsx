@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,15 +34,25 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const handleGoogleSignIn = async () => {
     try {
       setGoogleLoading(true);
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}/`,
-        },
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin,
       });
-      if (error) throw error;
+
+      if (result.error) {
+        toast.error(result.error.message || "Google sign in failed");
+        setGoogleLoading(false);
+        return;
+      }
+
+      if (result.redirected) {
+        return;
+      }
+
+      // Agar direct tokens mil gaye
+      toast.success("Welcome to CoreAI! 🎉");
+      setTimeout(() => onAuthSuccess(), 400);
     } catch (error: any) {
-      toast.error(error.message || "Google sign in failed");
+      toast.error(error?.message || "Google sign in failed");
       setGoogleLoading(false);
     }
   };
@@ -68,6 +79,7 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
+
     setIsLoading(true);
     setAuthStage('loading');
 
