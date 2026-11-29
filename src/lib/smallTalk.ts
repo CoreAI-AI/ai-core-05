@@ -78,7 +78,7 @@ const MODE_GREETINGS: Record<string, string[]> = {
     "Namaste! 🪙 Smart Budget & Savings Advisor active hai. Expense cut, daily savings ya affordable alternatives mein kya madad karoon?",
     "Hello! 💡 Paise bachane ka smart tareeqa ya pocket-friendly options dhoondhein?"
   ],
-   'normal': [
+  'normal': [
     "Namaste! 👋 Kaise madad kar sakta hoon aaj?",
     "Hey! 😊 Kya jaanna chahenge?",
     "Hello! Batao, kis topic pe baat karni hai?"
