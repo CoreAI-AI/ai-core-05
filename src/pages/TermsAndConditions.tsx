@@ -26,7 +26,7 @@ const TermsAndConditions = () => (
       <ul>
         <li>You are responsible for keeping your login credentials confidential.</li>
         <li>You are responsible for all activity that happens under your account.</li>
-        <li>Notify us immediately at <strong>likhaipadhai415@gmail.com</strong> if you suspect unauthorized access.</li>
+        <li>Notify us immediately at <strong>coreai.support.india@gmail.com</strong> if you suspect unauthorized access.</li>
       </ul>
 
       <h2>3. Acceptable use</h2>
@@ -108,7 +108,7 @@ const TermsAndConditions = () => (
       <h2>14. Contact</h2>
       <p>
         Questions about these Terms? Email us at{" "}
-        <a href="mailto:likhaipadhai415@gmail.com">likhaipadhai415@gmail.com</a>.
+        <a href="mailto:coreai.support.india@gmail.com">coreai.support.india@gmail.com</a>.
       </p>
     </article>
   </PageShell>
