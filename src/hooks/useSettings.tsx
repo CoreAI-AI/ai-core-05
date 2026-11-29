@@ -22,9 +22,9 @@ export interface UserSettings {
 
   // --- Real Personality & Custom Instructions (Zero Cost) ---
   personalityPreset: 'friend' | 'mentor' | 'teacher' | 'creative' | 'technical';
-  customAboutMe: string;           // "CoreAI aapke baare mein kya jaane?"
-  customResponseStyle: string;     // "CoreAI kis style mein respond kare?"
-  sendOnEnter: boolean;            // Enter = Send, Shift+Enter = New line
+  customAboutMe: string;
+  customResponseStyle: string;
+  sendOnEnter: boolean;
 
   // --- Faith & Cultural Greetings Preference ---
   faithPreference: FaithPreference;
@@ -44,7 +44,6 @@ const defaultSettings: UserSettings = {
   speechRate: 1,
   autoSaveConversations: true,
 
-  // Defaults
   personalityPreset: 'friend',
   customAboutMe: '',
   customResponseStyle: '',
@@ -75,7 +74,6 @@ export const useSettings = (userId?: string) => {
     const updatedSettings = { ...settings, ...newSettings };
     setSettings(updatedSettings);
     localStorage.setItem(settingsKey, JSON.stringify(updatedSettings));
-    // Broadcast to companion memory & homepage so AI immediately updates personality & greetings
     window.dispatchEvent(new Event('coreai_settings_updated'));
   };
 
