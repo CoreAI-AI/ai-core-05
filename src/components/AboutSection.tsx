@@ -28,7 +28,7 @@ const items: ItemDef[] = [
   { key: "contact", label: "Contact",        sub: "Reach our team",                   icon: Mail },
 ];
 
-const SUPPORT_EMAIL = "likhaipadhai415@gmail.com";
+const SUPPORT_EMAIL = "coreai.support.india@gmail.com";
 
 export const AboutSection = () => {
   const [open, setOpen] = useState<ItemKey | null>(null);
