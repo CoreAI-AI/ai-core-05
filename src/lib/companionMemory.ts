@@ -32,7 +32,7 @@ export const learnFromMessage = (text: string, now = new Date()): CompanionMemor
     let offset = -1;
     if (/\b(kal|tomorrow)\b/i.test(t)) offset = 1;
     else if (/\b(parso|day after tomorrow)\b/i.test(t)) offset = 2;
-    else if (/\b(aaj|today)\b/i.test(t)) offset = 1; // ask the next day how it went
+    else if (/\b(aaj|today)\b/i.test(t)) offset = 1;
     if (offset > 0) {
       const due = new Date(now); due.setDate(due.getDate() + offset);
       const topic = t.slice(0, 90);
@@ -138,7 +138,7 @@ const getPersonalityInstruction = (preset?: string): string => {
     case 'creative':
       return "Role: Creative Thinker. Be imaginative, expressive, poetic when suitable, and offer unique angles.";
     case 'technical':
-      return "Role: Senior Technical Expert. Direct code/answers first, high precision, zero pleasantries or fluff.";
+      return "Role: Senior Technical Expert. Direct code/answers first, high precision, zero filler.";
     case 'friend':
     default:
       return "Role: Empathetic Best Friend (Dost). Warm, caring, respectful, natural Hindi/Hinglish, emotionally supportive.";
@@ -178,7 +178,6 @@ export const buildCompanionContext = (message: string, now = new Date()): string
   const due = dueFollowUps(now);
   const parts = [`User local time: ${timeContext(now)}.`];
   
-    // Read active personality, custom instructions & faith preference from localStorage (Zero cost)
   try {
     // 1. Direct Faith Preference has absolute priority
     const directFaith = localStorage.getItem('coreai_faith_preference');
@@ -198,19 +197,15 @@ export const buildCompanionContext = (message: string, now = new Date()): string
       }
     }
 
+    const activeFaith = directFaith || userSettings?.faithPreference;
+    if (activeFaith) {
+      parts.push(getFaithInstruction(activeFaith));
+    }
+
     if (userSettings) {
       if (userSettings.personalityPreset) {
         parts.push(`PERSONALITY: ${getPersonalityInstruction(userSettings.personalityPreset)}`);
       }
-      const activeFaith = directFaith || userSettings.faithPreference;
-      if (activeFaith) {
-        parts.push(getFaithInstruction(activeFaith));
-      }
-    } else if (directFaith) {
-      parts.push(getFaithInstruction(directFaith));
-    }
->>>>
-
       if (userSettings.customAboutMe?.trim()) {
         parts.push(`ABOUT USER: ${userSettings.customAboutMe.trim()}`);
       }
