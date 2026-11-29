@@ -48,7 +48,7 @@ const handleGoogleSignIn = async () => {
 
     if (isInIframe) {
       // Preview mode ke liye popup flow
-      const result = await https://coreaii.vercel.app/signInWithOAuth("google", {
+      const result = await coreaii.vercel.apps/ Sign in to CoreAI.ignInWithOAuth("google", {
         redirect_uri: redirectUrl,
       });
       if (result.error) {
