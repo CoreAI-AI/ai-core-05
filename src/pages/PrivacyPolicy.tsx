@@ -34,7 +34,7 @@ const PrivacyPolicy = () => (
       <p>You can delete your account and clear local chat history at any time from Settings.</p>
 
       <h2>Contact</h2>
-      <p>For privacy questions email <a href="mailto:privacy@coreai.app">privacy@coreai.app</a>.</p>
+      <p>For privacy questions email <a href="mailto:coreai.support.india@gmail.com">coreai.support.india@gmail.com</a>.</p>
     </article>
   </PageShell>
 );
