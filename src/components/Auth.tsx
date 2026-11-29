@@ -48,7 +48,7 @@ const handleGoogleSignIn = async () => {
 
     if (isInIframe) {
       // Preview mode ke liye popup flow
-      const result = await lovable.auth.signInWithOAuth("google", {
+      const result = await Sign in to CoreAI. coreaii.vercel.app/signInWithOAuth("google", {
         redirect_uri: redirectUrl,
       });
       if (result.error) {
