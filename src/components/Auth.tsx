@@ -74,12 +74,6 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
     }
   };
 
-  } catch (error: any) {
-    toast.error(error?.message || "Google sign in failed");
-    setGoogleLoading(false);
-  }
-};
-
   useEffect(() => {
     const rememberedEmail = localStorage.getItem('rememberedEmail');
     if (rememberedEmail) {
