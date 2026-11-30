@@ -32,42 +32,48 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string }>({});
 
 // src/components/Auth.tsx
-const handleGoogleSignIn = async () => {
-  try {
-    setGoogleLoading(true);
-    const redirectUrl = `${window.location.origin}/`;
+  const handleGoogleSignIn = async () => {
+    try {
+      setGoogleLoading(true);
+      const redirectUrl = `${window.location.origin}/`;
 
-    // Check if running inside preview iframe or live on Vercel
-    const isInIframe = (() => {
-      try {
-        return window.self !== window.top;
-      } catch {
-        return true;
-      }
-    })();
+      // Check if running inside preview iframe or live on Vercel
+      const isInIframe = (() => {
+        try {
+          return window.self !== window.top;
+        } catch {
+          return true;
+        }
+      })();
 
-    if (isInIframe) {
-      // Preview mode ke liye popup flow
-      const result = await coreaii.vercel.app/SignInWithOAuth("google", {
-        redirect_uri: redirectUrl,
-      });
-      if (result.error) {
-        toast.error(result.error.message || "Google sign in failed");
-        setGoogleLoading(false);
+      if (isInIframe) {
+        // Lovable preview ke liye popup OAuth flow
+        const result = await lovable.auth.signInWithOAuth("google", {
+          redirect_uri: redirectUrl,
+        });
+        if (result.error) {
+          toast.error(result.error.message || "Google sign in failed");
+          setGoogleLoading(false);
+        }
+      } else {
+        // Live Vercel website par direct CoreAI Google OAuth flow
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: redirectUrl,
+          },
+        });
+        if (error) {
+          toast.error(error.message || "Google sign in failed");
+          setGoogleLoading(false);
+        }
       }
-    } else {
-      // Live Vercel website par direct CoreAI Google OAuth flow
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: redirectUrl,
-        },
-      });
-      if (error) {
-        toast.error(error.message || "Google sign in failed");
-        setGoogleLoading(false);
-      }
+    } catch (error: any) {
+      toast.error(error?.message || "Google sign in failed");
+      setGoogleLoading(false);
     }
+  };
+
   } catch (error: any) {
     toast.error(error?.message || "Google sign in failed");
     setGoogleLoading(false);
