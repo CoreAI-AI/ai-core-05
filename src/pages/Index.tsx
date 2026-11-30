@@ -27,7 +27,8 @@ import { useSettings } from "@/hooks/useSettings";
 import { useOfflineDraft } from "@/hooks/useOfflineDraft";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { X, PanelLeft, SquarePen, Focus, LogOut, Settings as SettingsIcon } from "lucide-react";
+import { X, PanelLeft, SquarePen, Focus, LogOut, Settings as SettingsIcon, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -182,6 +183,22 @@ const Index = () => {
   const [showSubscriptionPopup, setShowSubscriptionPopup] = useState(false);
   const [showManageSubscription, setShowManageSubscription] = useState(false);
   const { isPremium, activatePremium } = useSubscription();
+    const [headerLogoutState, setHeaderLogoutState] = useState<'idle' | 'loading' | 'success'>('idle');
+
+  const handleHeaderLogout = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (headerLogoutState !== 'idle') return;
+    setHeaderLogoutState('loading');
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    try {
+      setHeaderLogoutState('success');
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await signOut();
+    } catch {
+      setHeaderLogoutState('idle');
+    }
+  };
+
   const { recordUsage } = useDailyLimit(user?.id, isPremium);
   const usageLimits = useUsageLimits(user?.id, isPremium);
   const [unlockPopup, setUnlockPopup] = useState<{ open: boolean; reason?: 'daily' | 'tier'; modeLabel?: string }>({ open: false });
@@ -1081,12 +1098,36 @@ const Index = () => {
                       </DropdownMenuItem>
                       <DropdownMenuSeparator className="my-1 bg-border/40" />
                       <DropdownMenuItem
-                        onClick={signOut}
-                        className="flex items-center gap-2.5 cursor-pointer rounded-lg text-xs py-2 font-medium text-destructive focus:text-destructive focus:bg-destructive/10"
-                      >
-                        <LogOut className="w-4 h-4" />
-                        <span>Log out</span>
-                      </DropdownMenuItem>
+  onSelect={(e) => e.preventDefault()}
+  onClick={handleHeaderLogout}
+  disabled={headerLogoutState !== 'idle'}
+  className={cn(
+    "flex items-center gap-2.5 cursor-pointer rounded-lg text-xs py-2 font-medium transition-all duration-300",
+    headerLogoutState === 'idle' && "text-destructive hover:bg-destructive/10 focus:text-destructive focus:bg-destructive/10",
+    headerLogoutState === 'loading' && "bg-orange-500 text-white hover:bg-orange-500 focus:bg-orange-500 cursor-not-allowed",
+    headerLogoutState === 'success' && "bg-green-500 text-white hover:bg-green-500 focus:bg-green-500 cursor-default"
+  )}
+>
+  {headerLogoutState === 'idle' && (
+    <>
+      <LogOut className="w-4 h-4" />
+      <span>Log out</span>
+    </>
+  )}
+  {headerLogoutState === 'loading' && (
+    <div className="flex items-center gap-2">
+      <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+      <span className="animate-pulse">Logging out...</span>
+    </div>
+  )}
+  {headerLogoutState === 'success' && (
+    <div className="flex items-center gap-2">
+      <Check className="w-4 h-4" />
+      <span>Logged Out ✓</span>
+    </div>
+  )}
+</DropdownMenuItem>
+
                     </DropdownMenuContent>
                   </DropdownMenu>
 
