@@ -28,7 +28,7 @@ import { useOfflineDraft } from "@/hooks/useOfflineDraft";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { X, PanelLeft, SquarePen, Focus, LogOut, Settings as SettingsIcon } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -1050,15 +1050,20 @@ const Index = () => {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button
-                        className="h-8 w-8 rounded-full border border-border/60 overflow-hidden hover:ring-2 hover:ring-primary/40 active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 ml-1 focus:outline-none"
-                        title="Account & Logout"
+                        className="h-8 w-8 rounded-full ring-1 ring-border/60 hover:ring-2 hover:ring-primary/40 active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 ml-1 focus:outline-none overflow-hidden"
+                        title="Account & Profile"
                       >
                         <Avatar className="h-full w-full">
+                          <AvatarImage 
+                            src={user?.user_metadata?.avatar_url || user?.user_metadata?.picture} 
+                            alt={user?.user_metadata?.full_name || 'User'} 
+                          />
                           <AvatarFallback className="bg-primary/15 text-primary font-bold text-xs">
                             {user?.email ? user.email.charAt(0).toUpperCase() : 'U'}
                           </AvatarFallback>
                         </Avatar>
                       </button>
+
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-56 mt-2 rounded-xl p-1.5 shadow-xl border border-border/50 bg-popover z-50">
                       <div className="px-2.5 py-2 border-b border-border/40 mb-1">
