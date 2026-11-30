@@ -13,7 +13,6 @@ import { User } from "@supabase/supabase-js";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import coreaiLogo from '@/assets/coreai-logo.png';
-import { AnimatedLogoutButton } from "./AnimatedLogoutButton";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   DropdownMenu,
@@ -34,6 +33,7 @@ interface ChatSidebarProps {
   onOpenSettings: () => void;
   user?: User | null;
   onSignOut: () => void;
+  onSelectFeature?: (feature: any) => void;
 }
 
 export const ChatSidebar = ({
