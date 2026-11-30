@@ -2,9 +2,9 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { 
   Search, MessageSquare, Settings, Trash2, MoreVertical, FileText, FileDown, 
   PanelLeftClose, Pin, PinOff, Plus, ChevronDown, ChevronUp,
-  Sparkles, StickyNote, Globe, X, LogOut
+  Sparkles, StickyNote, Globe, X, LogOut, ChevronsUpDown, Mail
 } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -340,50 +340,99 @@ export const ChatSidebar = ({
         </div>
       </div>
 
-     {/* ChatGPT-Style Dedicated Profile Menu */}
-      <div className="p-2 border-t border-sidebar-border/30 bg-background/50">
+          {/* ChatGPT / Claude Style Profile Button */}
+      <div className="p-2.5 border-t border-border/40 bg-sidebar/80 backdrop-blur-md">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
-              className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-muted/70 active:scale-[0.98] transition-all duration-150 group cursor-pointer text-left focus:outline-none border border-transparent hover:border-border/40"
+              className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted/70 active:scale-[0.98] transition-all duration-200 group cursor-pointer text-left focus:outline-none border border-transparent hover:border-border/50"
             >
-              <Avatar className="h-8 w-8 rounded-full border border-border/60 shrink-0">
+              {/* Avatar with Google Photo Support */}
+              <Avatar className="h-9 w-9 rounded-full ring-1 ring-border/60 shadow-sm shrink-0">
+                <AvatarImage 
+                  src={user?.user_metadata?.avatar_url || user?.user_metadata?.picture} 
+                  alt={user?.user_metadata?.full_name || 'User'} 
+                  className="object-cover"
+                />
                 <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs">
                   {user?.email ? user.email.charAt(0).toUpperCase() : 'U'}
                 </AvatarFallback>
               </Avatar>
+
+              {/* User Name & Free Tier Badge */}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate leading-tight">
-                  {user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'Guest')}
-                </p>
-                <p className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
-                  {user?.email || 'Logged in'}
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-[13px] font-semibold text-foreground truncate leading-tight">
+                    {user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'Guest User')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    Free
+                  </span>
+                  <p className="text-[11px] text-muted-foreground truncate leading-tight">
+                    {user?.email || 'coreai.user'}
+                  </p>
+                </div>
               </div>
-              <MoreVertical className="w-4 h-4 text-muted-foreground group-hover:text-foreground shrink-0 transition-colors" />
+
+              {/* ChatGPT-style Chevrons */}
+              <ChevronsUpDown className="w-4 h-4 text-muted-foreground/70 group-hover:text-foreground shrink-0 transition-colors" />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" side="top" className="w-56 mb-2 rounded-xl p-1.5 shadow-xl border border-border/50 bg-popover z-50">
-            <div className="px-2.5 py-2 border-b border-border/40 mb-1">
-              <p className="text-xs font-semibold text-foreground truncate">
-                {user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'My Account')}
-              </p>
-              <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
+
+          {/* ChatGPT / Claude Style Dropdown Popover */}
+          <DropdownMenuContent 
+            align="start" 
+            side="top" 
+            className="w-64 mb-2 rounded-2xl p-2 shadow-2xl border border-border/60 bg-popover/95 backdrop-blur-xl z-50 animate-in fade-in-50 zoom-in-95"
+          >
+            {/* Header Identity Card */}
+            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-muted/40 mb-1.5 border border-border/30">
+              <Avatar className="h-10 w-10 rounded-full ring-1 ring-border shrink-0">
+                <AvatarImage 
+                  src={user?.user_metadata?.avatar_url || user?.user_metadata?.picture} 
+                  alt={user?.user_metadata?.full_name || 'User'} 
+                />
+                <AvatarFallback className="bg-primary/15 text-primary font-bold text-sm">
+                  {user?.email ? user.email.charAt(0).toUpperCase() : 'U'}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-foreground truncate">
+                  {user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'My Account')}
+                </p>
+                <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
+                <span className="inline-block mt-1 text-[10px] font-medium text-primary">CoreAI Lifetime Free</span>
+              </div>
             </div>
+
             <DropdownMenuItem
               onClick={() => {
                 onOpenSettings();
                 if (typeof window !== 'undefined' && window.innerWidth < 1024 && onCollapse) onCollapse();
               }}
-              className="flex items-center gap-2.5 cursor-pointer rounded-lg text-xs py-2 font-medium hover:bg-muted"
+              className="flex items-center gap-2.5 cursor-pointer rounded-xl text-xs py-2.5 px-2.5 font-medium hover:bg-muted transition-colors"
             >
               <Settings className="w-4 h-4 text-muted-foreground" />
               <span>Settings & Preferences</span>
             </DropdownMenuItem>
-            <DropdownMenuSeparator className="my-1 bg-border/40" />
+
+            <DropdownMenuItem
+              onClick={() => {
+                window.open('mailto:coreai.support.india@gmail.com?subject=CoreAI%20Help%20Request', '_blank');
+              }}
+              className="flex items-center gap-2.5 cursor-pointer rounded-xl text-xs py-2.5 px-2.5 font-medium hover:bg-muted transition-colors"
+            >
+              <Mail className="w-4 h-4 text-muted-foreground" />
+              <span>Help & Support</span>
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator className="my-1.5 bg-border/40" />
+
             <DropdownMenuItem
               onClick={onSignOut}
-              className="flex items-center gap-2.5 cursor-pointer rounded-lg text-xs py-2 font-medium text-destructive focus:text-destructive focus:bg-destructive/10"
+              className="flex items-center gap-2.5 cursor-pointer rounded-xl text-xs py-2.5 px-2.5 font-semibold text-destructive hover:bg-destructive/10 focus:text-destructive focus:bg-destructive/10 transition-colors"
             >
               <LogOut className="w-4 h-4" />
               <span>Log out</span>
