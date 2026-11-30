@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { 
   Search, MessageSquare, Settings, Trash2, MoreVertical, FileText, FileDown, 
   PanelLeftClose, Pin, PinOff, Plus, ChevronDown, ChevronUp,
-  Sparkles, StickyNote, Globe, X, LogOut, ChevronsUpDown, Mail
+  Sparkles, StickyNote, Globe, X, LogOut, ChevronsUpDown, Mail, Check
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import coreaiLogo from '@/assets/coreai-logo.png';
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,6 +52,35 @@ export const ChatSidebar = ({
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+    const [logoutState, setLogoutState] = useState<'idle' | 'loading' | 'success'>('idle');
+
+  // Help & Support bulletproof handler (Copies email + opens mail app)
+  const handleSupportClick = () => {
+    try {
+      navigator.clipboard.writeText('coreai.support.india@gmail.com');
+      toast.success("Support email copied!", {
+        description: "coreai.support.india@gmail.com",
+      });
+    } catch {
+      // fallback
+    }
+    window.location.href = 'mailto:coreai.support.india@gmail.com?subject=CoreAI%20Help%20Request';
+  };
+
+  // Signature Orange-to-Green animated logout
+  const handleAnimatedLogout = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (logoutState !== 'idle') return;
+    setLogoutState('loading');
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    try {
+      setLogoutState('success');
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await onSignOut();
+    } catch {
+      setLogoutState('idle');
+    }
+  };
 
   const handleSelectWithAutoClose = (chat: Chat) => {
     onSelectChat(chat);
