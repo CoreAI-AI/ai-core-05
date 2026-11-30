@@ -27,7 +27,15 @@ import { useSettings } from "@/hooks/useSettings";
 import { useOfflineDraft } from "@/hooks/useOfflineDraft";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { X, PanelLeft, SquarePen, Focus } from "lucide-react";
+import { X, PanelLeft, SquarePen, Focus, LogOut, Settings as SettingsIcon } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { exportChatAsText, exportChatAsPDF } from "@/lib/exportChat";
@@ -1035,7 +1043,6 @@ const Index = () => {
                   >
                     <Focus className={`h-4 w-5 transition-transform duration-300 ${isFocusMode ? 'scale-110' : ''}`} />
                   </Button>
-
 <Button
   variant="ghost"
   size="icon"
@@ -1046,8 +1053,48 @@ const Index = () => {
   <SquarePen className="h-5 w-5 transition-transform duration-200 group-hover:rotate-12 group-hover:scale-110 text-muted-foreground group-hover:text-primary" />
 </Button>
 
+                  {/* Mobile & Desktop Header Profile Menu */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        className="h-8 w-8 rounded-full border border-border/60 overflow-hidden hover:ring-2 hover:ring-primary/40 active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 ml-1 focus:outline-none"
+                        title="Account & Logout"
+                      >
+                        <Avatar className="h-full w-full">
+                          <AvatarFallback className="bg-primary/15 text-primary font-bold text-xs">
+                            {user?.email ? user.email.charAt(0).toUpperCase() : 'U'}
+                          </AvatarFallback>
+                        </Avatar>
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56 mt-2 rounded-xl p-1.5 shadow-xl border border-border/50 bg-popover z-50">
+                      <div className="px-2.5 py-2 border-b border-border/40 mb-1">
+                        <p className="text-xs font-semibold text-foreground truncate">
+                          {user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'My Account')}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
+                      </div>
+                      <DropdownMenuItem
+                        onClick={() => setShowSettings(true)}
+                        className="flex items-center gap-2.5 cursor-pointer rounded-lg text-xs py-2 font-medium hover:bg-muted"
+                      >
+                        <SettingsIcon className="w-4 h-4 text-muted-foreground" />
+                        <span>Settings</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="my-1 bg-border/40" />
+                      <DropdownMenuItem
+                        onClick={signOut}
+                        className="flex items-center gap-2.5 cursor-pointer rounded-lg text-xs py-2 font-medium text-destructive focus:text-destructive focus:bg-destructive/10"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>Log out</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
                 </div>
               </header>
+
 
               {/* TTS Read-Aloud Header Player */}
               <ReadAloudHeaderPlayer />
