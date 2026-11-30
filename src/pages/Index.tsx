@@ -915,13 +915,6 @@ const Index = () => {
                     setSidebarCollapsed(true);
                   }
                 }}
-                onSelectFeature={async (feature) => {
-                  await startNewChat();
-                  handleSendMessage(feature.prompt);
-                  if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-                    setSidebarCollapsed(true);
-                  }
-                }}
                 onSignOut={signOut}
                 onOpenSettings={() => {
                   setShowSettings(true);
