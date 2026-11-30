@@ -448,10 +448,9 @@ export const ChatSidebar = ({
               <span>Settings & Preferences</span>
             </DropdownMenuItem>
 
+            {/* 1. Bulletproof Help & Support */}
             <DropdownMenuItem
-              onClick={() => {
-                window.open('mailto:coreai.support.india@gmail.com?subject=CoreAI%20Help%20Request', '_blank');
-              }}
+              onClick={handleSupportClick}
               className="flex items-center gap-2.5 cursor-pointer rounded-xl text-xs py-2.5 px-2.5 font-medium hover:bg-muted transition-colors"
             >
               <Mail className="w-4 h-4 text-muted-foreground" />
@@ -460,12 +459,36 @@ export const ChatSidebar = ({
 
             <DropdownMenuSeparator className="my-1.5 bg-border/40" />
 
+            {/* 2. Signature Orange -> Green Animated Logout */}
             <DropdownMenuItem
-              onClick={onSignOut}
-              className="flex items-center gap-2.5 cursor-pointer rounded-xl text-xs py-2.5 px-2.5 font-semibold text-destructive hover:bg-destructive/10 focus:text-destructive focus:bg-destructive/10 transition-colors"
+              onSelect={(e) => e.preventDefault()}
+              onClick={handleAnimatedLogout}
+              disabled={logoutState !== 'idle'}
+              className={cn(
+                "flex items-center gap-2.5 cursor-pointer rounded-xl text-xs py-2.5 px-2.5 font-semibold transition-all duration-300",
+                logoutState === 'idle' && "text-destructive hover:bg-destructive/10 focus:text-destructive focus:bg-destructive/10",
+                logoutState === 'loading' && "bg-orange-500 text-white hover:bg-orange-500 focus:bg-orange-500 cursor-not-allowed",
+                logoutState === 'success' && "bg-green-500 text-white hover:bg-green-500 focus:bg-green-500 cursor-default"
+              )}
             >
-              <LogOut className="w-4 h-4" />
-              <span>Log out</span>
+              {logoutState === 'idle' && (
+                <>
+                  <LogOut className="w-4 h-4" />
+                  <span>Log out</span>
+                </>
+              )}
+              {logoutState === 'loading' && (
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+                  <span className="animate-pulse">Logging out...</span>
+                </div>
+              )}
+              {logoutState === 'success' && (
+                <div className="flex items-center gap-2">
+                  <Check className="w-4 h-4" />
+                  <span>Logged Out ✓</span>
+                </div>
+              )}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
