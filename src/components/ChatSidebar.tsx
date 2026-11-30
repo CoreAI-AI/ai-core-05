@@ -2,8 +2,9 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { 
   Search, MessageSquare, Settings, Trash2, MoreVertical, FileText, FileDown, 
   PanelLeftClose, Pin, PinOff, Plus, ChevronDown, ChevronUp,
-  Sparkles, StickyNote, Globe, X
+  Sparkles, StickyNote, Globe, X, LogOut
 } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -339,16 +340,56 @@ export const ChatSidebar = ({
         </div>
       </div>
 
-      {/* User Info & Animated Logout */}
-      <div className="p-3 border-t border-sidebar-border/30 bg-muted/20">
-        {user && (
-          <div className="mb-2.5 p-2.5 rounded-xl bg-card/60 border border-border/40 transition-colors duration-150">
-            <div className="text-xs text-muted-foreground font-normal">Signed in as</div>
-            <div className="text-sm font-medium text-foreground truncate mt-0.5">{user.email}</div>
-          </div>
-        )}
-
-        <AnimatedLogoutButton onSignOut={onSignOut} />
+     {/* ChatGPT-Style Dedicated Profile Menu */}
+      <div className="p-2 border-t border-sidebar-border/30 bg-background/50">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-muted/70 active:scale-[0.98] transition-all duration-150 group cursor-pointer text-left focus:outline-none border border-transparent hover:border-border/40"
+            >
+              <Avatar className="h-8 w-8 rounded-full border border-border/60 shrink-0">
+                <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs">
+                  {user?.email ? user.email.charAt(0).toUpperCase() : 'U'}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate leading-tight">
+                  {user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'Guest')}
+                </p>
+                <p className="text-[11px] text-muted-foreground truncate leading-tight mt-0.5">
+                  {user?.email || 'Logged in'}
+                </p>
+              </div>
+              <MoreVertical className="w-4 h-4 text-muted-foreground group-hover:text-foreground shrink-0 transition-colors" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" side="top" className="w-56 mb-2 rounded-xl p-1.5 shadow-xl border border-border/50 bg-popover z-50">
+            <div className="px-2.5 py-2 border-b border-border/40 mb-1">
+              <p className="text-xs font-semibold text-foreground truncate">
+                {user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'My Account')}
+              </p>
+              <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
+            </div>
+            <DropdownMenuItem
+              onClick={() => {
+                onOpenSettings();
+                if (typeof window !== 'undefined' && window.innerWidth < 1024 && onCollapse) onCollapse();
+              }}
+              className="flex items-center gap-2.5 cursor-pointer rounded-lg text-xs py-2 font-medium hover:bg-muted"
+            >
+              <Settings className="w-4 h-4 text-muted-foreground" />
+              <span>Settings & Preferences</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator className="my-1 bg-border/40" />
+            <DropdownMenuItem
+              onClick={onSignOut}
+              className="flex items-center gap-2.5 cursor-pointer rounded-lg text-xs py-2 font-medium text-destructive focus:text-destructive focus:bg-destructive/10"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Log out</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
   );
