@@ -471,7 +471,7 @@ const Index = () => {
       const updatedMessages = messages.slice(0, editIndex + 1).map(msg => 
         msg.id === editingMessage.id ? { ...msg, content } : msg
       );
-      const conversationHistory = updatedMessages.slice(-12).map(msg => ({
+      const conversationHistory = updatedMessages.slice(-15).map(msg => ({
         role: msg.is_user ? 'user' : 'assistant',
         content: msg.content
       }));
@@ -687,7 +687,7 @@ const Index = () => {
         }
       }
 
-      const recentMessages = messages.slice(-12);
+      const recentMessages = messages.slice(-15);
       const conversationHistory = recentMessages.map(msg => {
         const historyItem: any = {
           role: msg.is_user ? 'user' : 'assistant',
