@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -25,6 +25,30 @@ export const useChats = (userId: string | undefined) => {
   const [currentChat, setCurrentChat] = useState<Chat | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
+  const messageLoadSequence = useRef(0);
+  const activeChatStorageKey = userId ? `coreai_active_chat_id_${userId}` : null;
+
+  const readStoredActiveChatId = () => {
+    if (!activeChatStorageKey || typeof window === 'undefined') return null;
+    try {
+      return window.localStorage.getItem(activeChatStorageKey);
+    } catch {
+      return null;
+    }
+  };
+
+  const persistActiveChatId = (chatId: string | null) => {
+    if (!activeChatStorageKey || typeof window === 'undefined') return;
+    try {
+      if (chatId) {
+        window.localStorage.setItem(activeChatStorageKey, chatId);
+      } else {
+        window.localStorage.removeItem(activeChatStorageKey);
+      }
+    } catch {
+      // Chat history remains available even when browser storage is disabled.
+    }
+  };
 
   // Load user's chats
   const loadChats = async () => {
@@ -38,7 +62,19 @@ export const useChats = (userId: string | undefined) => {
         .order('updated_at', { ascending: false });
 
       if (error) throw error;
-      setChats(data || []);
+      const loadedChats = (data || []) as Chat[];
+      setChats(loadedChats);
+
+      const savedChatId = readStoredActiveChatId();
+      if (savedChatId) {
+        const savedChat = loadedChats.find(chat => chat.id === savedChatId);
+        if (savedChat) {
+          setCurrentChat(savedChat);
+          await loadMessages(savedChat.id);
+        } else {
+          persistActiveChatId(null);
+        }
+      }
     } catch (error: any) {
       console.error('Error loading chats:', error);
       toast.error('Failed to load chats');
@@ -47,6 +83,7 @@ export const useChats = (userId: string | undefined) => {
 
   // Load messages for a specific chat
   const loadMessages = async (chatId: string) => {
+    const requestSequence = ++messageLoadSequence.current;
     try {
       const { data, error } = await sb
         .from('messages')
@@ -55,8 +92,11 @@ export const useChats = (userId: string | undefined) => {
         .order('created_at', { ascending: true });
 
       if (error) throw error;
-      setMessages(data || []);
+      if (requestSequence === messageLoadSequence.current) {
+        setMessages(data || []);
+      }
     } catch (error: any) {
+      if (requestSequence !== messageLoadSequence.current) return;
       console.error('Error loading messages:', error);
       toast.error('Failed to load messages');
     }
@@ -80,6 +120,8 @@ export const useChats = (userId: string | undefined) => {
 
       const newChat = data as Chat;
       setChats(prev => [newChat, ...prev]);
+      persistActiveChatId(newChat.id);
+      messageLoadSequence.current += 1;
       setCurrentChat(newChat);
       setMessages([]);
       
@@ -178,12 +220,15 @@ export const useChats = (userId: string | undefined) => {
 
   // Start a new chat session
   const startNewChat = () => {
+    persistActiveChatId(null);
+    messageLoadSequence.current += 1;
     setCurrentChat(null);
     setMessages([]);
   };
 
   // Select an existing chat
   const selectChat = async (chat: Chat) => {
+    persistActiveChatId(chat.id);
     setCurrentChat(chat);
     await loadMessages(chat.id);
   };
@@ -212,6 +257,8 @@ export const useChats = (userId: string | undefined) => {
       
       // If the deleted chat was the current one, clear it
       if (currentChat?.id === chatId) {
+        persistActiveChatId(null);
+        messageLoadSequence.current += 1;
         setCurrentChat(null);
         setMessages([]);
       }

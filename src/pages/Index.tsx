@@ -237,14 +237,15 @@ const Index = () => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const userScrolledUpRef = useRef(false);
 
-  const { containerRef: pullRef, pulling, refreshing, pullProgress } = usePullToRefresh({
+  const { pulling, refreshing, pullProgress } = usePullToRefresh({
     onRefresh: async () => {
       haptics.medium();
       if (currentChat) {
-        selectChat(currentChat);
+        await selectChat(currentChat);
       }
     },
-    enabled: messages.length > 0
+    enabled: messages.length > 0,
+    scrollElementRef: scrollAreaRef,
   });
 
   // Companion memory greeting
@@ -1161,13 +1162,13 @@ const Index = () => {
               <div 
                 ref={scrollAreaRef}
                 onScroll={handleContainerScroll}
-                className="flex-1 overflow-y-auto min-h-0 relative chat-scroll chat-messages-container"
+                className="flex-1 overflow-y-auto min-h-0 relative chat-scroll chat-messages-container overscroll-y-contain touch-pan-y"
               >
-                <div ref={pullRef} className="min-h-full flex flex-col justify-between">
+                <div className="min-h-full flex flex-col justify-between">
                   <PullToRefreshIndicator 
                     pulling={pulling} 
                     refreshing={refreshing} 
-                    progress={pullProgress} 
+                    pullProgress={pullProgress}
                   />
 
                   <div className="w-full">

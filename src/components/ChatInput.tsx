@@ -80,19 +80,6 @@ const featureCardStyles: Record<string, { bg: string; border: string; desc: stri
   'code-assistant': { bg: 'bg-lime-500/15 text-lime-400 border-lime-500/30', border: 'hover:border-lime-500/50 hover:bg-lime-500/10', desc: 'Write & Debug Code' },
 };
 
-const placeholderPrompts: string[] = [
-  "How can CoreAI help you today?",
-  "Ask anything or solve a complex problem...",
-  "Write clean code in React, Python or C++...",
-  "Summarize an article, PDF or long document...",
-  "Draft a professional email, blog or essay...",
-  "Plan your daily routine, workout or budget...",
-  "Explain quantum physics in simple terms...",
-  "Brainstorm unique ideas for your next project...",
-  "Suggest healthy recipes with what you have...",
-  "Translate or learn any language with ease..."
-];
-
 export const ChatInput = memo(({
   onSendMessage,
   disabled,
@@ -114,20 +101,9 @@ export const ChatInput = memo(({
     }
   }, [propsCurrentMode]);
 
-  const [placeholderText, setPlaceholderText] = useState("");
-  const [promptIndex, setPromptIndex] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
-
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const anyFileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      textareaRef.current?.focus();
-    }, 280);
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     if (editingMessage) {
@@ -135,36 +111,6 @@ export const ChatInput = memo(({
       textareaRef.current?.focus();
     }
   }, [editingMessage]);
-
-  useEffect(() => {
-    if (message.length > 0) return;
-
-    const currentPhrase = placeholderPrompts[promptIndex % placeholderPrompts.length];
-    let timer: NodeJS.Timeout;
-
-    if (!isDeleting) {
-      if (placeholderText.length < currentPhrase.length) {
-        timer = setTimeout(() => {
-          setPlaceholderText(currentPhrase.slice(0, placeholderText.length + 1));
-        }, 55);
-      } else {
-        timer = setTimeout(() => {
-          setIsDeleting(true);
-        }, 2200);
-      }
-    } else {
-      if (placeholderText.length > 0) {
-        timer = setTimeout(() => {
-          setPlaceholderText(currentPhrase.slice(0, placeholderText.length - 1));
-        }, 28);
-      } else {
-        setIsDeleting(false);
-        setPromptIndex((prev) => (prev + 1) % placeholderPrompts.length);
-      }
-    }
-
-    return () => clearTimeout(timer);
-  }, [placeholderText, isDeleting, promptIndex, message.length]);
 
   useEffect(() => {
     if (textareaRef.current) {
@@ -309,7 +255,7 @@ export const ChatInput = memo(({
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={placeholderText ? `${placeholderText}|` : "Ask CoreAI..."}
+          placeholder="Ask CoreAI..."
           disabled={disabled}
           rows={1}
           className="w-full min-h-[44px] max-h-[160px] resize-none border-0 bg-transparent px-2 pt-1 pb-2 text-sm sm:text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none transition-all duration-75"

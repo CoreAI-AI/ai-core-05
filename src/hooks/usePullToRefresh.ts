@@ -1,10 +1,11 @@
-import { useRef, useEffect, useCallback, useState } from 'react';
+import { useRef, useEffect, useCallback, useState, type RefObject } from 'react';
 
 interface PullToRefreshOptions {
   onRefresh: () => Promise<void> | void;
   threshold?: number;
   maxPull?: number;
   enabled?: boolean;
+  scrollElementRef?: RefObject<HTMLElement>;
 }
 
 export const usePullToRefresh = ({
@@ -12,62 +13,108 @@ export const usePullToRefresh = ({
   threshold = 80,
   maxPull = 120,
   enabled = true,
+  scrollElementRef,
 }: PullToRefreshOptions) => {
   const [pulling, setPulling] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [pullDistance, setPullDistance] = useState(0);
-  const startY = useRef(0);
-  const currentY = useRef(0);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const onRefreshRef = useRef(onRefresh);
+  const startPointRef = useRef({ x: 0, y: 0 });
+  const activeTouchRef = useRef(false);
+  const refreshingRef = useRef(false);
+  const pullDistanceRef = useRef(0);
+  const frameRef = useRef<number | null>(null);
 
-  const handleTouchStart = useCallback((e: TouchEvent) => {
-    if (!enabled || refreshing) return;
-    const container = containerRef.current;
-    if (!container || container.scrollTop > 5) return;
-    startY.current = e.touches[0].clientY;
-    setPulling(true);
-  }, [enabled, refreshing]);
+  useEffect(() => {
+    onRefreshRef.current = onRefresh;
+  }, [onRefresh]);
 
-  const handleTouchMove = useCallback((e: TouchEvent) => {
-    if (!pulling || refreshing) return;
-    currentY.current = e.touches[0].clientY;
-    const distance = Math.min(currentY.current - startY.current, maxPull);
-    if (distance > 0) {
-      setPullDistance(distance);
-    }
-  }, [pulling, refreshing, maxPull]);
-
-  const handleTouchEnd = useCallback(async () => {
-    if (!pulling) return;
-    if (pullDistance >= threshold) {
-      setRefreshing(true);
-      try {
-        await onRefresh();
-      } finally {
-        setRefreshing(false);
-      }
+  const resetPull = useCallback(() => {
+    activeTouchRef.current = false;
+    pullDistanceRef.current = 0;
+    if (frameRef.current !== null) {
+      window.cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
     }
     setPulling(false);
     setPullDistance(0);
-  }, [pulling, pullDistance, threshold, onRefresh]);
+  }, []);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container || !enabled) return;
+    const scrollElement = scrollElementRef?.current;
+    if (!scrollElement || !enabled) {
+      resetPull();
+      return;
+    }
 
-    container.addEventListener('touchstart', handleTouchStart, { passive: true });
-    container.addEventListener('touchmove', handleTouchMove, { passive: true });
-    container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    const handleTouchStart = (event: TouchEvent) => {
+      if (refreshingRef.current || event.touches.length !== 1 || scrollElement.scrollTop > 2) return;
+      const touch = event.touches[0];
+      startPointRef.current = { x: touch.clientX, y: touch.clientY };
+      pullDistanceRef.current = 0;
+      activeTouchRef.current = true;
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      if (!activeTouchRef.current || refreshingRef.current || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const deltaX = touch.clientX - startPointRef.current.x;
+      const deltaY = touch.clientY - startPointRef.current.y;
+
+      if (deltaY < -4 || Math.abs(deltaX) > Math.abs(deltaY) + 4) {
+        resetPull();
+        return;
+      }
+
+      if (deltaY <= 10) return;
+      setPulling(true);
+      pullDistanceRef.current = Math.min(deltaY - 10, maxPull);
+
+      if (frameRef.current === null) {
+        frameRef.current = window.requestAnimationFrame(() => {
+          frameRef.current = null;
+          setPullDistance(pullDistanceRef.current);
+        });
+      }
+    };
+
+    const handleTouchEnd = async () => {
+      if (!activeTouchRef.current) return;
+      activeTouchRef.current = false;
+
+      if (pullDistanceRef.current < threshold || refreshingRef.current) {
+        resetPull();
+        return;
+      }
+
+      refreshingRef.current = true;
+      setRefreshing(true);
+      try {
+        await onRefreshRef.current();
+      } catch (error) {
+        console.error('Pull to refresh failed:', error);
+      } finally {
+        refreshingRef.current = false;
+        setRefreshing(false);
+        resetPull();
+      }
+    };
+
+    scrollElement.addEventListener('touchstart', handleTouchStart, { passive: true });
+    scrollElement.addEventListener('touchmove', handleTouchMove, { passive: true });
+    scrollElement.addEventListener('touchend', handleTouchEnd, { passive: true });
+    scrollElement.addEventListener('touchcancel', resetPull, { passive: true });
 
     return () => {
-      container.removeEventListener('touchstart', handleTouchStart);
-      container.removeEventListener('touchmove', handleTouchMove);
-      container.removeEventListener('touchend', handleTouchEnd);
+      scrollElement.removeEventListener('touchstart', handleTouchStart);
+      scrollElement.removeEventListener('touchmove', handleTouchMove);
+      scrollElement.removeEventListener('touchend', handleTouchEnd);
+      scrollElement.removeEventListener('touchcancel', resetPull);
+      resetPull();
     };
-  }, [handleTouchStart, handleTouchMove, handleTouchEnd, enabled]);
+  }, [enabled, maxPull, resetPull, scrollElementRef, threshold]);
 
   return {
-    containerRef,
     pulling,
     refreshing,
     pullDistance,
