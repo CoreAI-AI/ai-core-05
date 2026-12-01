@@ -102,6 +102,7 @@ export const ChatInput = memo(({
   editingMessage,
   onCancelEdit,
   onTypingChange,
+}: ChatInputProps) => {
   const [message, setMessage] = useState("");
   const [currentMode, setCurrentMode] = useState<ModeType>("normal");
   const [showFeaturesModal, setShowFeaturesModal] = useState(false);
@@ -115,12 +116,6 @@ export const ChatInput = memo(({
     return () => clearInterval(interval);
   }, [message.length]);
 
-useEffect(() => {
-}: ChatInputProps) => {
-  const [message, setMessage] = useState("");
-  const [currentMode, setCurrentMode] = useState<ModeType>("normal");
-  const [showFeaturesModal, setShowFeaturesModal] = useState(false);
-  
   useEffect(() => {
     if (propsCurrentMode && propsCurrentMode !== currentMode) {
       setCurrentMode(propsCurrentMode);
