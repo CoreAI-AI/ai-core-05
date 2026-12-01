@@ -182,7 +182,7 @@ const Index = () => {
   const [selectedModel, setSelectedModel] = useState<string>("google/gemini-2.5-flash");
   const [showSubscriptionPopup, setShowSubscriptionPopup] = useState(false);
   const [showManageSubscription, setShowManageSubscription] = useState(false);
-  const { isPremium, activatePremium } = useSubscription();
+  const { isPremium } = useSubscription();
     const [headerLogoutState, setHeaderLogoutState] = useState<'idle' | 'loading' | 'success'>('idle');
 
   const handleHeaderLogout = async (e: React.MouseEvent) => {
@@ -201,7 +201,7 @@ const Index = () => {
 
   const { recordUsage } = useDailyLimit(user?.id, isPremium);
   const usageLimits = useUsageLimits(user?.id, isPremium);
-  const [unlockPopup, setUnlockPopup] = useState<{ open: boolean; reason?: 'daily' | 'tier'; modeLabel?: string }>({ open: false });
+  const [unlockPopup, setUnlockPopup] = useState<{ open: boolean; reason?: 'daily' | 'mode'; modeLabel?: string }>({ open: false });
   const [isLoading, setIsLoading] = useState(false);
   const [isAITyping, setIsAITyping] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -1026,8 +1026,8 @@ const Index = () => {
                   </div>
                   <div className="hidden sm:block">
                     <ResponseLengthControl
-                      currentLength={responseLength}
-                      onLengthChange={setResponseLength}
+                      value={responseLength === 'concise' ? 'short' : responseLength}
+                      onChange={(value) => setResponseLength(value === 'short' ? 'concise' : value)}
                     />
                   </div>
 
@@ -1142,20 +1142,16 @@ const Index = () => {
               {/* Pinned Messages Bar */}
               <PinnedMessages 
                 chatId={currentChat?.id}
-                onSelectMessage={scrollToMessage}
+                onUnpin={() => undefined}
+                onScrollTo={scrollToMessage}
               />
 
               {/* Chat Search Dialog */}
               <ChatSearch
-                open={showSearch}
-                onOpenChange={setShowSearch}
-                onSelectMessage={(chatId, messageId) => {
-                  const chat = chats.find(c => c.id === chatId);
-                  if (chat) {
-                    selectChat(chat);
-                    setTimeout(() => scrollToMessage(messageId), 300);
-                  }
-                }}
+                messages={messages}
+                onScrollToMessage={scrollToMessage}
+                isOpen={showSearch}
+                onClose={() => setShowSearch(false)}
               />
 
               {/* Chat Messages Container with Centered Lovable Max Width */}
@@ -1329,18 +1325,15 @@ const Index = () => {
 
       {/* Popups */}
       <SubscriptionPopup 
-        isOpen={showSubscriptionPopup} 
-        onClose={() => setShowSubscriptionPopup(false)} 
-        onSelectPlan={(plan) => {
-          activatePremium(plan);
-          setShowSubscriptionPopup(false);
-          toast.success(`Upgraded to ${plan.name}!`);
-        }} 
+        open={showSubscriptionPopup}
+        onOpenChange={setShowSubscriptionPopup}
+        onUpgrade={() => setShowSubscriptionPopup(false)}
       />
 
       <ManageSubscriptionDialog 
-        isOpen={showManageSubscription} 
-        onClose={() => setShowManageSubscription(false)} 
+        open={showManageSubscription}
+        onOpenChange={setShowManageSubscription}
+        onUpgradeClick={() => setShowSubscriptionPopup(true)}
       />
 
       <UnlockPopup

@@ -482,7 +482,7 @@ export const Settings = ({ user }: SettingsProps) => {
                           const updated = { ...localSettings, faithPreference: targetFaith };
                           setLocalSettings(updated);
                           updateSettings({ faithPreference: targetFaith });
-                          haptics.notification('success');
+                          haptics.success();
                           toast.success(`${f.label} active ho gaya! Greeting: "${f.greeting}"`);
                         }}
                         className={`relative p-3.5 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
@@ -577,7 +577,7 @@ export const Settings = ({ user }: SettingsProps) => {
                               const updated = { ...localSettings, faithPreference: targetFaith };
                               setLocalSettings(updated);
                               updateSettings({ faithPreference: targetFaith });
-                              haptics.notification('success');
+                              haptics.success();
                               toast.success(`${confirmingFaith.label} active ho gaya! Greeting: "${confirmingFaith.greeting}"`);
                               setConfirmingFaith(null);
                             }}

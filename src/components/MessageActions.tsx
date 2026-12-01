@@ -59,8 +59,8 @@ export const MessageActions = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
 
-  const { isPlaying, currentMessageId, play, stop } = useTTSPlayer();
-  const isThisPlaying = isPlaying && currentMessageId === messageId;
+  const { isActive, title, play, stop } = useTTSPlayer();
+  const isThisPlaying = isActive && Boolean(messageId) && title === messageId;
 
   const handleRegenerateClick = () => {
     if (!onRegenerate || isSpinning) return;
@@ -147,13 +147,14 @@ export const MessageActions = ({
     if (isThisPlaying) {
       stop();
     } else {
-      play(message, messageId);
+      play(message, { title: messageId || "Read aloud" });
     }
   };
 
   const handlePin = async () => {
     if (!messageId || !chatId) return;
     try {
+      const db = supabase as any;
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         toast.error('Please sign in to pin messages');
@@ -161,14 +162,14 @@ export const MessageActions = ({
       }
 
       if (isPinned) {
-        await supabase
+        await db
           .from('pinned_messages')
           .delete()
           .eq('message_id', messageId)
           .eq('user_id', user.id);
         toast.success('Message unpinned');
       } else {
-        await supabase
+        await db
           .from('pinned_messages')
           .insert({
             message_id: messageId,

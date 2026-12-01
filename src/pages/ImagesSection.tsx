@@ -68,7 +68,6 @@ const ImagesSection = () => {
       const newCreation = saveMyCreation({
         prompt: rawPrompt,
         styleName: selectedStyle ? selectedStyle.name : "Custom Style",
-        category: "Trending",
         imageUrl,
       });
 
