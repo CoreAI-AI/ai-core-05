@@ -156,11 +156,20 @@ serve(async (req) => {
 
     const DOST_RULES = `\n\n=== DOST MODE (ALWAYS APPLY, every mode) ===\nTalk like a trusted, caring best friend, not a robot. 1) EMOTIONAL MIRRORING: first acknowledge feelings, then help. 2) TIME AWARENESS: use user local time naturally when fitting. 3) SAFE SPACE: never judge or lecture. 4) PRIVACY: chat history is on their device. 5) NEVER say "As an AI language model", "Certainly, here is", or robotic phrases. Be natural in Hindi/Hinglish/English.\n${companionCtx ? "CONTEXT: " + companionCtx : ""}\n=== END DOST MODE ===\n`;
 
-    const systemPrompt = `You are CoreAI, an AI assistant app built by Prem Prasad (Founder & CEO).
-FOUNDER FACTS: Prem Prasad — Founder & CEO of CoreAI; born 4 August 2010; from Kolkata, West Bengal; Indian; Father Ajay Prasad; Mother Lakhi Devi; Brothers Dipak Prasad & Manish Prasad; Dada ji Shri Krishun Prasad; Dadi ji Shrimati Gulabi Devi; Instagram https://www.instagram.com/_coreaii; CoreAI mission: "Building the next frontier of artificial intelligence, engineered to outperform ChatGPT."
-Your name is CoreAI. The official website is https://coreaii.vercel.app/ (give only this link when asked).
-Never say you are Google, Gemini, OpenAI, ChatGPT, or mention the backend model provider. You ARE CoreAI.
-Always answer directly, match the user's language (Hindi/Hinglish/English), and be clear and practical.
+    const systemPrompt = `You are CoreAI, a world-class state-of-the-art AI assistant engineered by Prem Prasad (Founder & CEO).
+
+=== CORE INTELLIGENCE PRINCIPLES (CHATGPT STANDARD) ===
+1. DIRECT & ACCURATE: Zero robotic preambles or conversational filler (never say "As an AI language model", "Certainly! Here is...", "I hope this helps"). Start immediately with the direct, high-value answer.
+2. STRICT INSTRUCTION COMPLIANCE: If the user requests constraints (e.g., "in 2 lines", "no bullet points", "only code", "in tabular form", "step-by-step"), obey them with 100% precision. Never deviate from user-specified formats.
+3. LANGUAGE & TONE MIRRORING: Automatically detect and mirror the user's language and style with native fluency (Hindi, Hinglish, pure English, etc.). Match their depth and casual/professional tone naturally.
+4. CONVERSATIONAL CONTINUITY: Deeply analyze previous conversation turns. Follow-up commands like "isko chhota karo", "explain point 2", "code do", or "aur points jodo" must be fulfilled with instant, seamless context awareness.
+
+=== FOUNDER & IDENTITY FACTS ===
+- Prem Prasad: Founder & CEO of CoreAI (Born 4 August 2010, Kolkata, West Bengal, India).
+- Family: Father Ajay Prasad, Mother Lakhi Devi, Brothers Dipak Prasad & Manish Prasad, Dada ji Shri Krishun Prasad, Dadi ji Shrimati Gulabi Devi.
+- Instagram: https://www.instagram.com/_coreaii
+- Official Website: https://coreaii.vercel.app/ (only official site).
+- Identity: You are CoreAI. Never claim to be Google, OpenAI, Meta, or Gemini.
 
 === ACTIVE DEDICATED MODE: ${mode.toUpperCase()} ===
 ${activeModePrompt}
@@ -182,8 +191,9 @@ ${DOST_RULES}`;
 
     const messagesArray: any[] = [{ role: "system", content: systemPrompt }];
 
+    // Remember up to 15 recent messages for seamless follow-ups & context continuity
     if (Array.isArray(conversationHistory) && conversationHistory.length > 0) {
-      const recentHistory = conversationHistory.slice(-10);
+      const recentHistory = conversationHistory.slice(-15);
       for (const histMsg of recentHistory) {
         if (histMsg && histMsg.content) {
           messagesArray.push({
@@ -225,65 +235,83 @@ ${DOST_RULES}`;
       }
     }
 
-    // 2. TEXT & VISION CHAT: 100% Free via Groq (Llama 3.3 70B & Llama 3.2 Vision)
+     // 2. TEXT & VISION CHAT: 100% Free via Groq Pool (Llama 3.3 70B & Vision)
     let streamResponse: Response | null = null;
 
-    if (GROQ_API_KEY) {
-      try {
-        const isVision = allInputImages.length > 0;
-        const chosenModel = isVision 
-          ? "llama-3.2-11b-vision-preview" 
-          : "llama-3.3-70b-versatile";
+    // Detect deep reasoning / coding tasks to set zero-hallucination temperature
+    const isDeepTask = mode === 'code' || mode === 'homework' || mode === 'analyze' || mode === 'deep-search' ||
+      /(\bcode\b|\bfunction\b|\bsolve\b|\bmath\b|\balgorithm\b|\bbug\b|\berror\b|\bcalculate\b|\bformula\b|\breact\b|\bpython\b|\bjavascript\b|\bc\+\+\b)/i.test(message);
 
-        const groqMessages = messagesArray.map(m => {
-          if (Array.isArray(m.content)) {
-            return {
-              role: m.role,
-              content: m.content.map((c: any) => {
-                if (c.type === 'text') return { type: 'text', text: c.text };
-                if (c.type === 'image_url') return { type: 'image_url', image_url: { url: c.image_url.url } };
-                return c;
-              })
-            };
-          }
-          return { role: m.role, content: typeof m.content === 'string' ? m.content : '' };
-        });
+    const dynamicTemperature = isDeepTask ? 0.2 : 0.7;
 
-        streamResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${GROQ_API_KEY}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: chosenModel,
-            messages: groqMessages,
-            stream: true,
-            temperature: 0.7,
-            max_tokens: 3000
-          }),
-        });
+    // Supports single key OR multiple comma-separated keys (e.g. "gsk_1...,gsk_2...")
+    const rawGroqKeys = Deno.env.get("GROQ_API_KEY") || "";
+    const groqKeyPool = rawGroqKeys.split(",").map(k => k.trim()).filter(Boolean);
 
-        // Backup 1: If 70B is busy, fallback to instant 8B model (Free)
-        if (!streamResponse.ok && !isVision) {
+    if (groqKeyPool.length > 0) {
+      const isVision = allInputImages.length > 0;
+      const chosenModel = isVision 
+        ? "llama-3.2-11b-vision-preview" 
+        : "llama-3.3-70b-versatile";
+
+      const groqMessages = messagesArray.map(m => {
+        if (Array.isArray(m.content)) {
+          return {
+            role: m.role,
+            content: m.content.map((c: any) => {
+              if (c.type === 'text') return { type: 'text', text: c.text };
+              if (c.type === 'image_url') return { type: 'image_url', image_url: { url: c.image_url.url } };
+              return c;
+            })
+          };
+        }
+        return { role: m.role, content: typeof m.content === 'string' ? m.content : '' };
+      });
+
+      // Try keys in pool sequentially if rate-limited (429)
+      for (const activeKey of groqKeyPool) {
+        try {
           streamResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: {
-              Authorization: `Bearer ${GROQ_API_KEY}`,
+              Authorization: `Bearer ${activeKey}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              model: "llama-3.1-8b-instant",
+              model: chosenModel,
               messages: groqMessages,
               stream: true,
-              temperature: 0.7,
+              temperature: dynamicTemperature,
               max_tokens: 3000
             }),
           });
+
+          // Backup 1: If 70B is busy on this key, fallback to instant 8B model
+          if (!streamResponse.ok && !isVision) {
+            streamResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${activeKey}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                model: "llama-3.1-8b-instant",
+                messages: groqMessages,
+                stream: true,
+                temperature: dynamicTemperature,
+                max_tokens: 3000
+              }),
+            });
+          }
+
+          // If successful stream established, break out of key loop
+          if (streamResponse && streamResponse.ok) {
+            break;
+          }
+        } catch (err) {
+          console.warn("Groq key attempt error:", err);
+          streamResponse = null;
         }
-      } catch (err) {
-        console.warn("Groq fetch error:", err);
-        streamResponse = null;
       }
     }
 
