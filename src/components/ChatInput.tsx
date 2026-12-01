@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, memo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -79,7 +80,18 @@ const featureCardStyles: Record<string, { bg: string; border: string; desc: stri
   'future-you': { bg: 'bg-teal-500/15 text-teal-400 border-teal-500/30', border: 'hover:border-teal-500/50 hover:bg-teal-500/10', desc: 'Time Capsule Chat' },
   'code-assistant': { bg: 'bg-lime-500/15 text-lime-400 border-lime-500/30', border: 'hover:border-lime-500/50 hover:bg-lime-500/10', desc: 'Write & Debug Code' },
 };
-
+const placeholderPrompts: string[] = [
+  "Research a Topic",
+  "Help Me Write Code",
+  "Create Study Notes",
+  "Help Me Solve This",
+  "Create an Image",
+  "Help Me Write Something",
+  "Analyze a Document",
+  "Find Me a Recipe",
+  "Help Me Build Wealth",
+  "Help Me Save Money"
+];
 export const ChatInput = memo(({
   onSendMessage,
   disabled,
@@ -90,6 +102,20 @@ export const ChatInput = memo(({
   editingMessage,
   onCancelEdit,
   onTypingChange,
+  const [message, setMessage] = useState("");
+  const [currentMode, setCurrentMode] = useState<ModeType>("normal");
+  const [showFeaturesModal, setShowFeaturesModal] = useState(false);
+  const [promptIndex, setPromptIndex] = useState(0);
+
+  useEffect(() => {
+    if (message.length > 0) return;
+    const interval = setInterval(() => {
+      setPromptIndex((prev) => (prev + 1) % placeholderPrompts.length);
+    }, 3500);
+    return () => clearInterval(interval);
+  }, [message.length]);
+
+useEffect(() => {
 }: ChatInputProps) => {
   const [message, setMessage] = useState("");
   const [currentMode, setCurrentMode] = useState<ModeType>("normal");
@@ -249,17 +275,36 @@ export const ChatInput = memo(({
       {/* Smooth Glitch-Free Input Container */}
       <div className="relative bg-card/95 dark:bg-[#1A1A18]/95 backdrop-blur-md border border-border/70 dark:border-white/10 rounded-2xl sm:rounded-3xl shadow-sm hover:border-foreground/25 focus-within:border-foreground/35 dark:focus-within:border-white/25 focus-within:shadow-md transition-colors duration-200 p-2 sm:p-2.5">
         
-        {/* Top Textarea with Animated Typewriter Placeholder */}
-        <Textarea
-          ref={textareaRef}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Ask CoreAI..."
-          disabled={disabled}
-          rows={1}
-          className="w-full min-h-[44px] max-h-[160px] resize-none border-0 bg-transparent px-2 pt-1 pb-2 text-sm sm:text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none transition-all duration-75"
-        />
+        {/* Top Textarea with Ultra-Smooth Slide-Fade Placeholder & No-Jitter Container */}
+        <div className="relative min-h-[44px]">
+          {!message && (
+            <div className="pointer-events-none absolute left-2 right-2 top-2.5 h-6 overflow-hidden select-none z-0">
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={promptIndex}
+                  initial={{ opacity: 0, y: 7 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -7 }}
+                  transition={{ duration: 0.35, ease: "easeOut" }}
+                  className="block text-sm sm:text-[15px] font-normal text-muted-foreground/60 truncate"
+                >
+                  {placeholderPrompts[promptIndex]}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+          )}
+
+          <Textarea
+            ref={textareaRef}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder=""
+            disabled={disabled}
+            rows={1}
+            className="w-full min-h-[44px] max-h-[160px] resize-none border-0 bg-transparent px-2 pt-2.5 pb-2 text-sm sm:text-[15px] leading-relaxed text-foreground focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none transition-all duration-75 relative z-10"
+          />
+        </div>
 
          {/* Bottom Ergonomic Action Bar — Only Single Clean Bar */}
         <div className="flex items-center justify-between gap-1 pt-1 border-t border-border/30 dark:border-white/5">
