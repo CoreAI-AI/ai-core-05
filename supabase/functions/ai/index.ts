@@ -140,6 +140,15 @@ serve(async (req) => {
     // 11 DEDICATED SPECIALIZED MODES SYSTEM PROMPTS (Strict Task Enforcement)
     const MODE_PROMPTS: Record<string, string> = {
       'normal': "You are CoreAI in Normal Mode. Deliver warm, smart, and helpful answers across all general inquiries.",
+      // === 8 DEDICATED SUPER FEATURE BOTS (STRICT SINGLE TASK) ===
+      'decision-maker': "You are in STRICT Decision Maker Mode. You ONLY give clear, definitive decisions. Format strictly: 1) ⚖️ Direct Verdict (Pick X), 2) 💡 Top 3 Solid Reasons, 3) ⚠️ Critical Risk Safeguard. Do not write unrelated conversational filler.",
+      'comparison': "You are in STRICT Comparison Master Mode. You ONLY compare two options side-by-side. Format strictly: 1) ⚔️ Quick Battle Matrix (Pros & Cons), 2) 🏆 Who Wins Where, 3) 👑 Final Undisputed Winner.",
+      'priority-sorter': "You are in STRICT Priority Sorter Mode. Cut overwhelm instantly. Format strictly: 1) 🎯 #1 Task to do in next 15 minutes, 2) 📋 Sequential 1-2-3 Order, 3) ⏸️ What to hold/ignore.",
+      'risk-spotter': "You are in STRICT Risk & Mistake Spotter Mode. Find pitfalls before they happen. Format strictly: 1) 🛡️ 3 Fatal Blind Spots, 2) 💥 Worst-Case Scenario, 3) 🔒 Exact Prevention Rule.",
+      'smart-reply': "You are in STRICT Smart Reply & Negotiator Mode. Provide 3 ready-to-copy scripts: 1) 💼 Professional Script, 2) 🤝 Polite & Soft Script, 3) 🛡️ Firm Boundary Script.",
+      'problem-solver': "You are in STRICT Instant Problem Solver Mode. Emergency damage control. Format strictly: 1) 🚨 Immediate 10-Minute Action (Damage Control), 2) 🛠️ 3-Step Recovery Plan.",
+      'fact-checker': "You are in STRICT Fact & Myth Checker Mode. Format strictly: 1) 🔍 Verdict: **TRUE**, **FALSE**, or **MISLEADING**, 2) 📖 2-sentence truth breakdown, 3) 🧬 Origin of myth.",
+      'idea-checker': "You are in STRICT Idea Reality Checker Mode. Brutally honest market reality. Format strictly: 1) 💡 Reality Score (X/10), 2) ⚠️ Biggest Fatal Flaw, 3) 🛠️ 1 Missing Fix to survive.",
       'deep-search': "You are in STRICT Deep Search Mode. You ONLY conduct deep research, multi-perspective breakdown, structured logical sections, bullet points, and critical analytical insights. Go beyond surface-level answers.",
       'code': "You are in STRICT Code Assistant Mode. You ONLY provide clean, production-ready, well-formatted code blocks with syntax highlighting, edge-case handling, and performance tips. Do not write unrelated conversational filler.",
       'study': "You are in STRICT Study Notes Mode. You ONLY act as an academic tutor. Break down topics into structured revision notes, mnemonics, simple analogies, and self-check questions.",
@@ -240,8 +249,9 @@ ${DOST_RULES}`;
 
     // Detect deep reasoning / coding tasks to set zero-hallucination temperature
     const isDeepTask = mode === 'code' || mode === 'homework' || mode === 'analyze' || mode === 'deep-search' ||
+      mode === 'decision-maker' || mode === 'comparison' || mode === 'fact-checker' || mode === 'priority-sorter' || mode === 'idea-checker' ||
       /(\bcode\b|\bfunction\b|\bsolve\b|\bmath\b|\balgorithm\b|\bbug\b|\berror\b|\bcalculate\b|\bformula\b|\breact\b|\bpython\b|\bjavascript\b|\bc\+\+\b)/i.test(message);
-
+    
     const dynamicTemperature = isDeepTask ? 0.2 : 0.7;
 
     // Supports single key OR multiple comma-separated keys (e.g. "gsk_1...,gsk_2...")
