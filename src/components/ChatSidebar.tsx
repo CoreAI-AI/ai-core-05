@@ -302,7 +302,7 @@ export const ChatSidebar = ({
             }}
           >
             <Sparkles className="w-4 h-4 mr-2.5 text-indigo-400 group-hover:scale-110 group-hover:rotate-12 transition-transform duration-200" />
-            <span className="truncate">Explore Prompts</span>
+            <span className="truncate">CoreAI Explorer</span>
           </Button>
 
           <Button
