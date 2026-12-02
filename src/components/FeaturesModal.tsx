@@ -1,10 +1,9 @@
 import React, { useEffect } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { 
-  X, FileText, BookOpen, Briefcase, Rocket, Scale, 
-  Terminal, Heart, Languages, Mic, Swords, Hourglass, Code 
+  X, Scale, Swords, Target, ShieldAlert, 
+  MessageSquare, Puzzle, Search, Lightbulb 
 } from "lucide-react";
-
 export interface CoreAIFeatureItem {
   id: string;
   label: string;
@@ -13,18 +12,15 @@ export interface CoreAIFeatureItem {
 }
 
 export const allCoreAiFeatures: CoreAIFeatureItem[] = [
-  { id: 'doc-reader', label: 'Document & Notes Q&A', icon: FileText, prompt: 'Hello! I am your AI Document & Notes Reader. Please paste any notes, article, or document text here. I can summarize it, extract key insights, or answer any questions about it.' },
-  { id: 'quiz-maker', label: 'Flashcards & Quiz', icon: BookOpen, prompt: 'Welcome to Flashcards & Quiz Maker! Give me any topic or paste study notes, and I will generate 5 interactive flashcards and a 5-question quiz with answers to test your knowledge.' },
-  { id: 'mock-interview', label: 'Mock Interviewer', icon: Briefcase, prompt: 'Welcome to AI Mock Interviewer! Which job role or exam interview would you like to practice today? (e.g. Software Engineer, UPSC, Marketing, Data Analyst). Tell me your target role to begin.' },
-  { id: 'startup-incubator', label: 'Startup Incubator', icon: Rocket, prompt: 'Welcome to Startup Incubator! Pitch your business idea or startup problem. I will evaluate market size, moat, unit economics, and go-to-market strategy.' },
-  { id: 'mood-journal', label: 'Mind & Mood Journal', icon: Heart, prompt: 'Welcome to your safe space Daily Mind & Mood Journal. How are you feeling today? Share what is on your mind. I am here to listen like a trusted, empathetic friend.' },
-  { id: 'language-partner', label: 'Language Exchange', icon: Languages, prompt: 'Hello! I am your interactive Language Exchange Partner. Which language would you like to practice with me today? We can practice conversations, correct grammar, and learn new vocabulary!' },
-  { id: 'voice-walkie', label: 'Voice Walkie-Talkie', icon: Mic, prompt: 'Voice Walkie-Talkie mode active! You can speak or ask anything aloud, and I will reply with concise, spoken-style natural responses.' },
-  { id: 'debate-arena', label: 'AI Debate Arena', icon: Swords, prompt: 'Welcome to AI Debate Arena! Name any topic or debate motion. I will present Affirmative arguments, Negative arguments, and an objective final verdict.' },
-  { id: 'future-you', label: 'Future You (Capsule)', icon: Hourglass, prompt: 'Hello from 10 years in the future! I am your Future Self. What is your current age, biggest struggle, and dreams? Let us talk or lock a note into your Digital Time Capsule.' },
-  { id: 'code-assistant', label: 'Code Assistant', icon: Code, prompt: 'Welcome to Code Assistant! Paste your code, error stack trace, or tell me what component you want to build. I will write clean, bug-free code with step-by-step explanations.' }
+  { id: 'decision-maker', label: 'Decision Maker', icon: Scale, prompt: 'Help me decide: ' },
+  { id: 'comparison', label: 'Comparison Master', icon: Swords, prompt: 'Compare side-by-side with pros, cons and a final winner: ' },
+  { id: 'priority-sorter', label: 'Priority Sorter', icon: Target, prompt: 'Help me prioritize: What is the #1 task I should do in the next 15 minutes? ' },
+  { id: 'risk-spotter', label: 'Risk & Mistake Spotter', icon: ShieldAlert, prompt: 'Spot the top 3 fatal blind spots and hidden risks in this plan: ' },
+  { id: 'smart-reply', label: 'Smart Reply & Negotiator', icon: MessageSquare, prompt: 'Give me 3 ready-to-copy reply scripts (Professional, Polite, and Firm): ' },
+  { id: 'problem-solver', label: 'Instant Problem Solver', icon: Puzzle, prompt: 'Urgent crisis! Give me an immediate 10-minute damage control action and a 3-step recovery plan: ' },
+  { id: 'fact-checker', label: 'Fact & Myth Checker', icon: Search, prompt: 'Is this true or false? Check the facts and give a 1-word verdict with verified proof: ' },
+  { id: 'idea-checker', label: 'Idea Reality Checker', icon: Lightbulb, prompt: 'Evaluate this startup/project idea: Give a 1-10 viability score, biggest fatal flaw, and missing fix: ' }
 ];
-
 interface FeaturesModalProps {
   isOpen: boolean;
   onClose: () => void;
