@@ -41,7 +41,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { exportChatAsText, exportChatAsPDF } from "@/lib/exportChat";
 import { motion, AnimatePresence } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { FEATURE_BOTS, FeatureBot } from "@/lib/featureBots";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import { haptics } from "@/lib/haptics";
@@ -83,7 +84,7 @@ const detectSpecializedMode = (text: string): ModeType | null => {
   ];
   if (homeworkKeywords.some(w => lower.includes(w))) {
     return "homework";
-  }
+  } 
 
   // 4. Recipe & Cooking
   const recipeKeywords = [
@@ -162,6 +163,19 @@ interface AttachedItem {
 
 const Index = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const botParam = searchParams.get('bot') || (typeof window !== 'undefined' ? sessionStorage.getItem('coreai_active_feature_bot') : null);
+  const activeFeatureBot = FEATURE_BOTS.find(b => b.id === botParam) || null;
+
+  const handleExitFeatureBot = () => {
+    sessionStorage.removeItem('coreai_active_feature_bot');
+    sessionStorage.removeItem('explore_prompt');
+    const newParams = new URLSearchParams(searchParams);
+    newParams.delete('bot');
+    setSearchParams(newParams);
+    toast.info("Switched to Standard CoreAI");
+  };
+
   const { user, loading: authLoading, showAuth, signOut, setShowAuth } = useAuth();
   const { settings } = useSettings(user?.id);
   const { 
@@ -1006,6 +1020,19 @@ const Index = () => {
                     <h1 className="text-sm font-semibold text-foreground truncate tracking-tight">
                       {currentChat ? currentChat.title : "CoreAI"}
                     </h1>
+                    {activeFeatureBot && (
+                      <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-foreground shrink-0 animate-in fade-in duration-200">
+                        <span>{activeFeatureBot.emoji}</span>
+                        <span className="hidden xs:inline">{activeFeatureBot.name}</span>
+                        <button
+                          onClick={handleExitFeatureBot}
+                          className="h-3.5 w-3.5 rounded-full hover:bg-muted/80 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer ml-0.5"
+                          title="Exit to standard CoreAI"
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {isPremium && (
