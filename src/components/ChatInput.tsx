@@ -67,18 +67,14 @@ const availableModes: { id: ModeType; label: string; icon: any; color: string }[
 
 // Unique color badges & descriptions for each CoreAI Feature
 const featureCardStyles: Record<string, { bg: string; border: string; desc: string }> = {
-  'doc-reader': { bg: 'bg-blue-500/15 text-blue-400 border-blue-500/30', border: 'hover:border-blue-500/50 hover:bg-blue-500/10', desc: 'Summarize & Q&A' },
-  'quiz-maker': { bg: 'bg-purple-500/15 text-purple-400 border-purple-500/30', border: 'hover:border-purple-500/50 hover:bg-purple-500/10', desc: 'Flashcards & Test' },
-  'mock-interview': { bg: 'bg-amber-500/15 text-amber-400 border-amber-500/30', border: 'hover:border-amber-500/50 hover:bg-amber-500/10', desc: 'Practice Job Roles' },
-  'startup-incubator': { bg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', border: 'hover:border-emerald-500/50 hover:bg-emerald-500/10', desc: 'SWOT & Roadmap' },
-  'decision-matrix': { bg: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30', border: 'hover:border-cyan-500/50 hover:bg-cyan-500/10', desc: 'Pros & Cons Matrix' },
-  'prompt-vault': { bg: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30', border: 'hover:border-indigo-500/50 hover:bg-indigo-500/10', desc: 'Optimize Prompts' },
-  'mood-journal': { bg: 'bg-rose-500/15 text-rose-400 border-rose-500/30', border: 'hover:border-rose-500/50 hover:bg-rose-500/10', desc: 'Mind & Empathy Space' },
-  'language-partner': { bg: 'bg-orange-500/15 text-orange-400 border-orange-500/30', border: 'hover:border-orange-500/50 hover:bg-orange-500/10', desc: 'Grammar & Vocab' },
-  'voice-walkie': { bg: 'bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30', border: 'hover:border-fuchsia-500/50 hover:bg-fuchsia-500/10', desc: 'Spoken Voice Chat' },
-  'debate-arena': { bg: 'bg-red-500/15 text-red-400 border-red-500/30', border: 'hover:border-red-500/50 hover:bg-red-500/10', desc: 'Pro vs Con Verdict' },
-  'future-you': { bg: 'bg-teal-500/15 text-teal-400 border-teal-500/30', border: 'hover:border-teal-500/50 hover:bg-teal-500/10', desc: 'Time Capsule Chat' },
-  'code-assistant': { bg: 'bg-lime-500/15 text-lime-400 border-lime-500/30', border: 'hover:border-lime-500/50 hover:bg-lime-500/10', desc: 'Write & Debug Code' },
+  'decision-maker': { bg: 'bg-amber-500/15 text-amber-400 border-amber-500/30', border: 'hover:border-amber-500/50 hover:bg-amber-500/10', desc: 'Instant Clear Verdict' },
+  'comparison': { bg: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30', border: 'hover:border-cyan-500/50 hover:bg-cyan-500/10', desc: 'Side-by-Side Winner' },
+  'priority-sorter': { bg: 'bg-rose-500/15 text-rose-400 border-rose-500/30', border: 'hover:border-rose-500/50 hover:bg-rose-500/10', desc: '#1 Immediate Task' },
+  'risk-spotter': { bg: 'bg-orange-500/15 text-orange-400 border-orange-500/30', border: 'hover:border-orange-500/50 hover:bg-orange-500/10', desc: 'Spot Fatal Pitfalls' },
+  'smart-reply': { bg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', border: 'hover:border-emerald-500/50 hover:bg-emerald-500/10', desc: '3 Ready Scripts' },
+  'problem-solver': { bg: 'bg-purple-500/15 text-purple-400 border-purple-500/30', border: 'hover:border-purple-500/50 hover:bg-purple-500/10', desc: 'Crisis Damage Control' },
+  'fact-checker': { bg: 'bg-blue-500/15 text-blue-400 border-blue-500/30', border: 'hover:border-blue-500/50 hover:bg-blue-500/10', desc: 'True or False Verdict' },
+  'idea-checker': { bg: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30', border: 'hover:border-indigo-500/50 hover:bg-indigo-500/10', desc: '1-10 Viability Score' },
 };
 const placeholderPrompts: string[] = [
   "Research a Topic",
