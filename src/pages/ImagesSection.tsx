@@ -69,6 +69,7 @@ const ImagesSection = () => {
         prompt: rawPrompt,
         styleName: selectedStyle ? selectedStyle.name : "Custom Style",
         imageUrl,
+        aspectRatio,
       });
 
       setCreations(getMyCreations());

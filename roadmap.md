@@ -11,3 +11,7 @@
 - [ ] Prevent accidental pull-to-refresh while scrolling and restore the active chat after reload.
 - [ ] Remove chat input startup autofocus and per-character placeholder updates.
 - [ ] Verify the chat screen remains stable and chat state restores correctly.
+
+# Build and sign-in branding
+- [x] Fix the image-save build error.
+- [x] Show the CoreAI logo and “Continue to CoreAI” on the existing sign-in button.
