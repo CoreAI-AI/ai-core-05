@@ -201,6 +201,7 @@ const Index = () => {
   const { isOnline } = useOfflineDraft();
   
   const [selectedModel, setSelectedModel] = useState<string>("google/gemini-2.5-flash");
+  const [webSearchActive, setWebSearchActive] = useState<boolean>(false);
   const [showSubscriptionPopup, setShowSubscriptionPopup] = useState(false);
   const [showManageSubscription, setShowManageSubscription] = useState(false);
   const { isPremium } = useSubscription();
@@ -746,6 +747,7 @@ const Index = () => {
           message: content,
           model: modelToUse,
           mode: currentActiveMode,
+          webSearch: webSearchActive,
           companion: buildCompanionContext(content),
           image: attachedFiles.find(f => f.isImage)?.preview || null,
           images: attachedFiles.filter(f => f.isImage).map(f => f.preview),
@@ -1389,9 +1391,11 @@ const Index = () => {
                     currentMode={chatMode} 
                     editingMessage={editingMessage} 
                     onCancelEdit={() => setEditingMessage(null)} 
-                    onTypingChange={setIsUserTyping} 
+                    onTypingChange={setIsUserTyping}
                     isPremium={isPremium} 
                     onModelChange={setSelectedModel} 
+                    webSearchActive={webSearchActive}
+                    onToggleWebSearch={() => setWebSearchActive(prev => !prev)}
                   />
                 </div>
               </div>
