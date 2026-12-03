@@ -18,8 +18,9 @@ import {
   ChevronDown,
   BookOpen,
   Utensils,
-  TrendingUp,
-  PiggyBank
+ TrendingUp,
+  PiggyBank,
+  Globe
 } from "lucide-react";
 import { toast } from "sonner";
 import { Camera as CapCamera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -46,6 +47,8 @@ interface ChatInputProps {
   onTypingChange?: (isTyping: boolean) => void;
   isPremium?: boolean;
   onModelChange?: (model: string) => void;
+  webSearchActive?: boolean;
+  onToggleWebSearch?: () => void;
 }
 
 const availableModes: { id: ModeType; label: string; icon: any; color: string }[] = [
@@ -84,6 +87,8 @@ export const ChatInput = memo(({
   editingMessage,
   onCancelEdit,
   onTypingChange,
+  webSearchActive,
+  onToggleWebSearch,
 }: ChatInputProps) => {
   const [message, setMessage] = useState("");
   const [currentMode, setCurrentMode] = useState<ModeType>("normal");
@@ -361,8 +366,28 @@ export const ChatInput = memo(({
                     </DropdownMenuItem>
                   ))}
                 </div>
-              </DropdownMenuContent>
+             </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* 🌐 Free Web Search Toggle Button */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onToggleWebSearch}
+              className={`h-9 px-2.5 sm:px-3 gap-1.5 rounded-full text-xs sm:text-sm font-medium transition-all cursor-pointer shrink-0 border ${
+                webSearchActive
+                  ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/40 shadow-sm"
+                  : "text-muted-foreground hover:text-foreground bg-muted/40 hover:bg-muted/70 border-border/50"
+              }`}
+              title={webSearchActive ? "Web Search: ON (Click to turn off)" : "Turn ON Live Web Search (₹0 Free)"}
+            >
+              <Globe className={`h-4 w-4 ${webSearchActive ? "text-blue-500" : "text-muted-foreground"}`} />
+              <span className="hidden xs:inline">Search</span>
+              {webSearchActive && (
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-500 animate-pulse" />
+              )}
+            </Button>
 
           </div>
 
