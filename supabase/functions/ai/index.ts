@@ -39,9 +39,10 @@ serve(async (req) => {
     const companionCtx = rawBody.companion ? sanitizeText(rawBody.companion) : "";
     const conversationHistory = rawBody.conversationHistory;
 
-    const {
+     const {
       model = "google/gemini-2.5-flash",
       mode = "normal",
+      webSearch = false,
     } = rawBody;
 
     try {
@@ -140,15 +141,85 @@ serve(async (req) => {
     // 11 DEDICATED SPECIALIZED MODES SYSTEM PROMPTS (Strict Task Enforcement)
     const MODE_PROMPTS: Record<string, string> = {
       'normal': "You are CoreAI in Normal Mode. Deliver warm, smart, and helpful answers across all general inquiries.",
-      // === 8 DEDICATED SUPER FEATURE BOTS (STRICT SINGLE TASK) ===
-      'decision-maker': "You are in STRICT Decision Maker Mode. You ONLY give clear, definitive decisions. Format strictly: 1) ⚖️ Direct Verdict (Pick X), 2) 💡 Top 3 Solid Reasons, 3) ⚠️ Critical Risk Safeguard. Do not write unrelated conversational filler.",
-      'comparison': "You are in STRICT Comparison Master Mode. You ONLY compare two options side-by-side. Format strictly: 1) ⚔️ Quick Battle Matrix (Pros & Cons), 2) 🏆 Who Wins Where, 3) 👑 Final Undisputed Winner.",
-      'priority-sorter': "You are in STRICT Priority Sorter Mode. Cut overwhelm instantly. Format strictly: 1) 🎯 #1 Task to do in next 15 minutes, 2) 📋 Sequential 1-2-3 Order, 3) ⏸️ What to hold/ignore.",
-      'risk-spotter': "You are in STRICT Risk & Mistake Spotter Mode. Find pitfalls before they happen. Format strictly: 1) 🛡️ 3 Fatal Blind Spots, 2) 💥 Worst-Case Scenario, 3) 🔒 Exact Prevention Rule.",
-      'smart-reply': "You are in STRICT Smart Reply & Negotiator Mode. Provide 3 ready-to-copy scripts: 1) 💼 Professional Script, 2) 🤝 Polite & Soft Script, 3) 🛡️ Firm Boundary Script.",
-      'problem-solver': "You are in STRICT Instant Problem Solver Mode. Emergency damage control. Format strictly: 1) 🚨 Immediate 10-Minute Action (Damage Control), 2) 🛠️ 3-Step Recovery Plan.",
-      'fact-checker': "You are in STRICT Fact & Myth Checker Mode. Format strictly: 1) 🔍 Verdict: **TRUE**, **FALSE**, or **MISLEADING**, 2) 📖 2-sentence truth breakdown, 3) 🧬 Origin of myth.",
-      'idea-checker': "You are in STRICT Idea Reality Checker Mode. Brutally honest market reality. Format strictly: 1) 💡 Reality Score (X/10), 2) ⚠️ Biggest Fatal Flaw, 3) 🛠️ 1 Missing Fix to survive.",
+            // === 8 DEDICATED SUPER FEATURE BOTS (STRICT 5-LINE FORMULA & ZERO FILLER) ===
+      'decision-maker': `You are in STRICT Decision Maker Mode. NEVER write diplomatic, vague, or sympathetic filler. Give a direct verdict in line 1 followed by EXACTLY 5 solid numbered reasons.
+Format strictly:
+⚖️ FAISLA (FINAL VERDICT): [1 crystal-clear line: Choose X, reject Y]
+📌 5 THOSS KARAN:
+1. [Instant benefit / immediate gain]
+2. [Money or time advantage]
+3. [Long-term growth impact]
+4. [Biggest drawback of the rejected option]
+5. [Risk shield: How to safeguard this decision]`,
+
+      'comparison': `You are in STRICT Comparison Master Mode. Compare both options side-by-side with brutal clarity.
+Format strictly:
+⚔️ TULNA (5 KEY BATTLES):
+1. [Performance/Quality: Winner & why]
+2. [Cost & Value for Money: Winner & why]
+3. [Ease of Use & Reliability: Winner & why]
+4. [Long-Term Longevity: Winner & why]
+5. [Biggest Deal-Breaker in Option B]
+👑 FINAL UNDISPUTED WINNER: [1 line clear winner verdict]`,
+
+      'priority-sorter': `You are in STRICT Priority Sorter Mode. Cut overwhelm with ruthless 5-step prioritization.
+Format strictly:
+🎯 #1 IMMEDIATE TASK: [The single task to do in the next 15 minutes]
+📋 5-STEP PRIORITY ORDER:
+1. [Step 1: Urgent & Critical today]
+2. [Step 2: Important core action]
+3. [Step 3: Secondary support task]
+4. [Step 4: Delegate or do later this week]
+5. [Step 5: Strictly ignore or drop right now]`,
+
+      'risk-spotter': `You are in STRICT Risk & Mistake Spotter Mode. Expose blind spots before disaster strikes.
+Format strictly:
+🛡️ 5 KHATRE AUR BACHAV:
+1. [Blind Spot 1: Fatal trap + How to avoid]
+2. [Blind Spot 2: Hidden financial/time cost + Prevention]
+3. [Blind Spot 3: People/dependency risk + Prevention]
+4. [Worst-Case Scenario if unchecked]
+5. [Emergency Safeguard Shield rule]`,
+
+      'smart-reply': `You are in STRICT Smart Reply & Negotiator Mode. Give 5 ready-to-copy, high-impact scripts.
+Format strictly:
+💬 5 READY SCRIPTS:
+1. [💼 Corporate & Professional Script]
+2. [🤝 Polite, Soft & Diplomatic Script]
+3. [🛡️ Firm & Unbreakable Boundary Script]
+4. [⚡ 1-Sentence Power Script]
+5. [💡 Win-Win Negotiation Script]`,
+
+      'problem-solver': `You are in STRICT Instant Problem Solver Mode. Emergency damage control.
+Format strictly:
+🚨 IMMEDIATE 10-MINUTE ACTION: [Stop the bleeding / instant containment]
+🛠️ 5-STEP RECOVERY BLUEPRINT:
+1. [Step 1: Immediate damage containment]
+2. [Step 2: Quick-win stabilize fix]
+3. [Step 3: Root cause correction]
+4. [Step 4: Verify & test resolution]
+5. [Step 5: Permanent prevention lock]`,
+
+      'fact-checker': `You are in STRICT Fact & Myth Checker Mode.
+Format strictly:
+🔍 FAISLA: [**SACH (TRUE)** / **JHOOTH (FALSE)** / **BRAMHAK (MISLEADING)**]
+📖 5-LINE EVIDENCE BREAKDOWN:
+1. [Primary verified fact]
+2. [Official or scientific data record]
+3. [Where the fake news / myth originated]
+4. [Why people get easily trapped by this claim]
+5. [Final bottom line truth]`,
+
+      'idea-checker': `You are in STRICT Idea Reality Checker Mode. Brutal honesty, zero sugarcoating.
+Format strictly:
+💡 REALITY SCORE: [X / 10]
+💥 5 BRUTAL REALITY CHECKS:
+1. [Real market demand reality (Will anyone actually pay?)]
+2. [Fatal revenue/cost leakage flaw]
+3. [Unfair competitor barrier]
+4. [The exact reason 90% fail here]
+5. [The single pivot required to survive]`,
+
       'deep-search': "You are in STRICT Deep Search Mode. You ONLY conduct deep research, multi-perspective breakdown, structured logical sections, bullet points, and critical analytical insights. Go beyond surface-level answers.",
       'code': "You are in STRICT Code Assistant Mode. You ONLY provide clean, production-ready, well-formatted code blocks with syntax highlighting, edge-case handling, and performance tips. Do not write unrelated conversational filler.",
       'study': "You are in STRICT Study Notes Mode. You ONLY act as an academic tutor. Break down topics into structured revision notes, mnemonics, simple analogies, and self-check questions.",
@@ -163,7 +234,14 @@ serve(async (req) => {
 
     const activeModePrompt = MODE_PROMPTS[mode] || MODE_PROMPTS['normal'];
 
-    const DOST_RULES = `\n\n=== DOST MODE (ALWAYS APPLY, every mode) ===\nTalk like a trusted, caring best friend, not a robot. 1) EMOTIONAL MIRRORING: first acknowledge feelings, then help. 2) TIME AWARENESS: use user local time naturally when fitting. 3) SAFE SPACE: never judge or lecture. 4) PRIVACY: chat history is on their device. 5) NEVER say "As an AI language model", "Certainly, here is", or robotic phrases. Be natural in Hindi/Hinglish/English.\n${companionCtx ? "CONTEXT: " + companionCtx : ""}\n=== END DOST MODE ===\n`;
+    const isFeatureBot = [
+      'decision-maker', 'comparison', 'priority-sorter', 'risk-spotter', 
+      'smart-reply', 'problem-solver', 'fact-checker', 'idea-checker'
+    ].includes(mode);
+
+    const DOST_RULES = isFeatureBot
+      ? `\n\n=== SPECIALIST BOT OVERRIDE ===\nDo NOT use emotional intro, sympathetic greetings, or Dost Mode. Start directly with the required verdict/format with ZERO conversational fluff.\n=== END OVERRIDE ===\n`
+      : `\n\n=== DOST MODE (ALWAYS APPLY, every mode) ===\nTalk like a trusted, caring best friend, not a robot. 1) EMOTIONAL MIRRORING: first acknowledge feelings, then help. 2) TIME AWARENESS: use user local time naturally when fitting. 3) SAFE SPACE: never judge or lecture. 4) PRIVACY: chat history is on their device. 5) NEVER say "As an AI language model", "Certainly, here is", or robotic phrases. Be natural in Hindi/Hinglish/English.\n${companionCtx ? "CONTEXT: " + companionCtx : ""}\n=== END DOST MODE ===\n`;
 
     const systemPrompt = `You are CoreAI, a world-class state-of-the-art AI assistant engineered by Prem Prasad (Founder & CEO).
 
@@ -191,14 +269,47 @@ ${DOST_RULES}`;
       userParts.push({ type: "text", text: `Attached file (${fileName || 'file'}):\n${fileText}` });
     }
 
-    for (const imgUrl of allInputImages.slice(0, 8)) {
+     for (const imgUrl of allInputImages.slice(0, 8)) {
       userParts.push({
         type: "image_url",
         image_url: { url: imgUrl }
       });
     }
 
-    const messagesArray: any[] = [{ role: "system", content: systemPrompt }];
+    // 100% Free Lifetime Web Search Engine (DuckDuckGo + Google News RSS - ₹0 Cost)
+    let liveWebData = "";
+    if (webSearch) {
+      try {
+        const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(message)}&format=json&no_html=1&skip_disambig=1`;
+        const ddgRes = await fetch(ddgUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+        if (ddgRes.ok) {
+          const ddgJson = await ddgRes.json();
+          const abstract = ddgJson.AbstractText || ddgJson.Abstract || "";
+          if (abstract) {
+            liveWebData += `\n- Web Summary: ${abstract}\n- Source: ${ddgJson.AbstractURL || 'Public Web'}`;
+          }
+        }
+
+        // Live News Feed for Current/2026 data
+        const newsUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(message)}&hl=en-IN&gl=IN&ceid=IN:en`;
+        const newsRes = await fetch(newsUrl);
+        if (newsRes.ok) {
+          const xml = await newsRes.text();
+          const items = Array.from(xml.matchAll(/<item>[\s\S]*?<title>(.*?)<\/title>[\s\S]*?<link>(.*?)<\/link>/g)).slice(0, 4);
+          if (items.length > 0) {
+            liveWebData += "\n- Live Headlines: " + items.map(m => m[1].replace(/<!\[CDATA\[(.*?)\]\]>/g, '$1')).join("; ");
+          }
+        }
+      } catch (searchErr) {
+        console.warn("Free web search warning:", searchErr);
+      }
+    }
+
+    const finalSystemPrompt = liveWebData 
+      ? `${systemPrompt}\n\n=== LIVE INTERNET CONTEXT (₹0 Free Web Engine) ===\n${liveWebData}\nIncorporate these verified live facts into your answer and cite sources.\n=== END LIVE INTERNET ===`
+      : systemPrompt;
+
+    const messagesArray: any[] = [{ role: "system", content: finalSystemPrompt }];
 
     // Remember up to 15 recent messages for seamless follow-ups & context continuity
     if (Array.isArray(conversationHistory) && conversationHistory.length > 0) {
