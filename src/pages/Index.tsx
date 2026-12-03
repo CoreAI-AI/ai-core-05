@@ -166,10 +166,13 @@ const Index = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const botParam = searchParams.get('bot') || (typeof window !== 'undefined' ? sessionStorage.getItem('coreai_active_feature_bot') : null);
   const activeFeatureBot = FEATURE_BOTS.find(b => b.id === botParam) || null;
+  const featureBotChatRef = useRef<Chat | null>(null);
 
   const handleExitFeatureBot = () => {
     sessionStorage.removeItem('coreai_active_feature_bot');
+    sessionStorage.removeItem('coreai_feature_bot_launch');
     sessionStorage.removeItem('explore_prompt');
+    featureBotChatRef.current = null;
     const newParams = new URLSearchParams(searchParams);
     newParams.delete('bot');
     setSearchParams(newParams);
@@ -191,6 +194,10 @@ const Index = () => {
     selectChat, 
     deleteChat 
   } = useChats(user?.id);
+  const handleStartNewChat = () => {
+    featureBotChatRef.current = null;
+    startNewChat();
+  };
   const { isOnline } = useOfflineDraft();
   
   const [selectedModel, setSelectedModel] = useState<string>("google/gemini-2.5-flash");
@@ -554,7 +561,7 @@ const Index = () => {
     }
     if (!user) return;
 
-    const currentActiveMode = overrideMode || chatMode;
+    const currentActiveMode = activeFeatureBot?.id || overrideMode || chatMode;
 
     const gate = usageLimits.checkCanSend(currentActiveMode);
     if (!gate.allowed) {
@@ -589,7 +596,7 @@ const Index = () => {
       forceScrollToBottom();
 
       // Check if user is in Normal mode and specialized intent is detected
-      if (!overrideMode && chatMode === 'normal') {
+      if (!activeFeatureBot && !overrideMode && chatMode === 'normal') {
         const suggested = detectSpecializedMode(content);
         if (suggested && suggested !== 'normal') {
           setPendingSwitch({
@@ -605,7 +612,7 @@ const Index = () => {
     // Clear any pending switch once generation proceeds
     setPendingSwitch(null);
 
-    if (detectSubscriptionIntent(content)) {
+    if (!activeFeatureBot && detectSubscriptionIntent(content)) {
       if (isPremium) {
         let savedPlanName = "Premium";
         try {
@@ -629,7 +636,7 @@ const Index = () => {
       return;
     }
 
-          if (attachedFiles.length === 0) {
+    if (!activeFeatureBot && attachedFiles.length === 0) {
       const local = tryLocalReply(content, currentActiveMode);
       if (local) {
         await addMessage(chatToUse.id, local, false);
@@ -638,7 +645,7 @@ const Index = () => {
     }
 
        // ChatGPT-Style 8K Ultra-Realistic Image Generation (₹0, No Watermark, Flux-Realism Engine)
-    const isImageRequest = currentActiveMode === 'photo' || /image|photo|tasveer|picture|draw|banao/i.test(content);
+    const isImageRequest = !activeFeatureBot && (currentActiveMode === 'photo' || /image|photo|tasveer|picture|draw|banao/i.test(content));
     if (isImageRequest && attachedFiles.length === 0) {
       setIsLoading(true);
       setIsAITyping(false);
@@ -668,7 +675,7 @@ const Index = () => {
       return;
     }
 
-    if (attachedFiles.length === 0 && isCacheable(content, currentActiveMode)) {
+    if (!activeFeatureBot && attachedFiles.length === 0 && isCacheable(content, currentActiveMode)) {
       const cached = getCached(content, currentActiveMode, selectedModel);
       if (cached) {
         await addMessage(chatToUse.id, cached, false);
@@ -721,7 +728,7 @@ const Index = () => {
       ];
       const hasMediaWord = ['image','photo','picture','tasveer','tasvir','chitra','फोटो','चित्र','तस्वीर'].some(w => lower.includes(w));
       const hasMakeWord = ['generate','create','make','banao','bana do','bana de','banaye','बनाओ','बनाइए','बनाना'].some(w => lower.includes(w));
-      const wantsImageGeneration = currentActiveMode === 'photo' || (genKeywords.some(k => lower.includes(k)) || (hasMediaWord && hasMakeWord));
+      const wantsImageGeneration = !activeFeatureBot && (currentActiveMode === 'photo' || (genKeywords.some(k => lower.includes(k)) || (hasMediaWord && hasMakeWord)));
       
       if (wantsImageGeneration) {
         setIsGeneratingImage(true);
@@ -749,7 +756,7 @@ const Index = () => {
       });
       if (!response.ok) {
                   if (response.status === 402) {
-          const isImg = currentActiveMode === 'photo' || /image|photo|tasveer|picture|draw|banao/i.test(content);
+          const isImg = !activeFeatureBot && (currentActiveMode === 'photo' || /image|photo|tasveer|picture|draw|banao/i.test(content));
           if (isImg) {
             const rawPrompt = content.replace(/^(image of|generate an image of|generate image of|create an image of|make an image of|draw|photo of|picture of|ek|ki|ka|banao|image banao|tasveer banao)\s*/i, '').trim() || content.trim();
             const enhancedPrompt = `${rawPrompt}, highly detailed, 8k resolution, ultra-realistic, photorealistic, cinematic lighting, shallow depth of field, sharp focus, masterpiece, professional photography, clean composition, no watermark, no text, no logo`;
@@ -851,7 +858,7 @@ const Index = () => {
 
       setAttachedFiles([]);
 
-      if (attachedFiles.length === 0 && receivedImages.length === 0 && isCacheable(content, currentActiveMode)) {
+      if (!activeFeatureBot && attachedFiles.length === 0 && receivedImages.length === 0 && isCacheable(content, currentActiveMode)) {
         setCached(content, currentActiveMode, selectedModel, accumulatedContent);
       }
 
@@ -864,6 +871,24 @@ const Index = () => {
       setIsGeneratingImage(false);
     }
   };
+
+  useEffect(() => {
+    if (authLoading || !user || !activeFeatureBot || typeof window === 'undefined') return;
+    if (sessionStorage.getItem('coreai_feature_bot_launch') !== activeFeatureBot.id) return;
+
+    sessionStorage.removeItem('coreai_feature_bot_launch');
+    const starterPrompt = sessionStorage.getItem('explore_prompt');
+    sessionStorage.removeItem('explore_prompt');
+
+    void (async () => {
+      const botChat = await createChat(`${activeFeatureBot.name} Chat`);
+      if (!botChat) return;
+      featureBotChatRef.current = botChat;
+      if (starterPrompt) {
+        await handleSendMessage(starterPrompt, activeFeatureBot.id, false, botChat);
+      }
+    })();
+  }, [authLoading, user?.id, activeFeatureBot?.id, createChat, handleSendMessage]);
 
   const handleSwitchModeAndExecute = async (targetMode: ModeType, prompt: string) => {
     setChatMode(targetMode);
@@ -942,7 +967,7 @@ const Index = () => {
                   }
                 }}
                 onNewChat={() => {
-                  startNewChat();
+                  handleStartNewChat();
                   if (typeof window !== 'undefined' && window.innerWidth < 1024) {
                     setSidebarCollapsed(true);
                   }
@@ -997,7 +1022,7 @@ const Index = () => {
                   activeChat={currentChat}
                   onSelectTab={selectChat}
                   onCloseTab={handleCloseTab}
-                  onNewTab={startNewChat}
+                  onNewTab={handleStartNewChat}
                 />
               </div>
 
@@ -1084,7 +1109,7 @@ const Index = () => {
 <Button
   variant="ghost"
   size="icon"
-  onClick={startNewChat}
+                  onClick={handleStartNewChat}
   className="group h-9 w-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/70 hover:scale-110 active:scale-90 transition-all duration-200 cursor-pointer"
   title="New Chat"
 >
@@ -1197,36 +1222,68 @@ const Index = () => {
                   <div className="w-full">
                     {messages.length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center p-3 sm:p-4 text-center my-auto min-h-[48vh] sm:min-h-[55vh]">
-                        <AnimatePresence mode="wait">
-                          {showQuickActions ? (
-                            <motion.div 
-                              key="quick-actions" 
-                              initial={{ opacity: 0, y: 10 }} 
-                              animate={{ opacity: 1, y: 0 }} 
-                              exit={{ opacity: 0, scale: 0.96 }} 
-                              transition={{ duration: 0.25, ease: "easeOut" }}
-                            >
-                              <QuickActionCards onAction={handleSendMessage} onSkip={() => setShowQuickActions(false)} />
-                            </motion.div>
-                          ) : (
-                            <motion.div 
-                              key="show-btn" 
-                              initial={{ opacity: 0, scale: 0.9 }} 
-                              animate={{ opacity: 1, scale: 1 }} 
-                              exit={{ opacity: 0, scale: 0.9 }} 
-                              transition={{ duration: 0.2 }}
-                            >
-                              <Button 
-                                variant="outline" 
-                                size="sm" 
-                                onClick={() => setShowQuickActions(true)} 
-                                className="text-xs font-medium rounded-full border-border/40 hover:bg-muted/50"
+                        {activeFeatureBot ? (
+                          <motion.div
+                            key={activeFeatureBot.id}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className={`w-full max-w-md rounded-2xl border bg-gradient-to-br p-5 text-left shadow-sm ${activeFeatureBot.bgGlow} ${activeFeatureBot.borderColor}`}
+                          >
+                            <div className="mb-4 flex items-center gap-3">
+                              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-background/80 text-2xl">
+                                {activeFeatureBot.emoji}
+                              </div>
+                              <div className="min-w-0">
+                                <h2 className="font-semibold text-foreground">{activeFeatureBot.name}</h2>
+                                <p className={`text-xs ${activeFeatureBot.color}`}>{activeFeatureBot.tagline}</p>
+                              </div>
+                            </div>
+                            <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{activeFeatureBot.problemSolved}</p>
+                            <div className="space-y-2">
+                              {activeFeatureBot.starters.map((starter) => (
+                                <Button
+                                  key={starter}
+                                  variant="outline"
+                                  onClick={() => void handleSendMessage(starter, activeFeatureBot.id)}
+                                  className="h-auto w-full justify-start whitespace-normal rounded-xl border-border/60 bg-background/70 px-3 py-2.5 text-left text-xs leading-relaxed"
+                                >
+                                  {starter}
+                                </Button>
+                              ))}
+                            </div>
+                          </motion.div>
+                        ) : (
+                          <AnimatePresence mode="wait">
+                            {showQuickActions ? (
+                              <motion.div
+                                key="quick-actions"
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.96 }}
+                                transition={{ duration: 0.25, ease: "easeOut" }}
                               >
-                                Show quick actions
-                              </Button>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
+                                <QuickActionCards onAction={handleSendMessage} onSkip={() => setShowQuickActions(false)} />
+                              </motion.div>
+                            ) : (
+                              <motion.div
+                                key="show-btn"
+                                initial={{ opacity: 0, scale: 0.9 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.9 }}
+                                transition={{ duration: 0.2 }}
+                              >
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setShowQuickActions(true)}
+                                  className="text-xs font-medium rounded-full border-border/40 hover:bg-muted/50"
+                                >
+                                  Show quick actions
+                                </Button>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        )}
                       </div>
                     ) : (
                       <div className="max-w-3xl xl:max-w-4xl mx-auto w-full px-3 sm:px-4">

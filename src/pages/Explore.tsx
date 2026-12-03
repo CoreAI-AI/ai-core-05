@@ -9,8 +9,11 @@ const Explore = () => {
 
   const handleLaunchBot = (bot: FeatureBot, starterQuery?: string) => {
     sessionStorage.setItem("coreai_active_feature_bot", bot.id);
+    sessionStorage.setItem("coreai_feature_bot_launch", bot.id);
     if (starterQuery) {
       sessionStorage.setItem("explore_prompt", starterQuery);
+    } else {
+      sessionStorage.removeItem("explore_prompt");
     }
     navigate(`/?bot=${bot.id}`);
   };

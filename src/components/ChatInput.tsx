@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, memo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { 
@@ -18,12 +17,10 @@ import {
   FileText,
   ChevronDown,
   BookOpen,
-    Utensils,
+  Utensils,
   TrendingUp,
-  PiggyBank,
-  Sparkles
+  PiggyBank
 } from "lucide-react";
-import { allCoreAiFeatures } from "@/components/FeaturesModal";
 import { toast } from "sonner";
 import { Camera as CapCamera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -65,17 +62,6 @@ const availableModes: { id: ModeType; label: string; icon: any; color: string }[
   { id: 'poor', label: 'Poor Mode (Savings)', icon: PiggyBank, color: 'text-teal-400' },
 ];
 
-// Unique color badges & descriptions for each CoreAI Feature
-const featureCardStyles: Record<string, { bg: string; border: string; desc: string }> = {
-  'decision-maker': { bg: 'bg-amber-500/15 text-amber-400 border-amber-500/30', border: 'hover:border-amber-500/50 hover:bg-amber-500/10', desc: 'Instant Clear Verdict' },
-  'comparison': { bg: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30', border: 'hover:border-cyan-500/50 hover:bg-cyan-500/10', desc: 'Side-by-Side Winner' },
-  'priority-sorter': { bg: 'bg-rose-500/15 text-rose-400 border-rose-500/30', border: 'hover:border-rose-500/50 hover:bg-rose-500/10', desc: '#1 Immediate Task' },
-  'risk-spotter': { bg: 'bg-orange-500/15 text-orange-400 border-orange-500/30', border: 'hover:border-orange-500/50 hover:bg-orange-500/10', desc: 'Spot Fatal Pitfalls' },
-  'smart-reply': { bg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', border: 'hover:border-emerald-500/50 hover:bg-emerald-500/10', desc: '3 Ready Scripts' },
-  'problem-solver': { bg: 'bg-purple-500/15 text-purple-400 border-purple-500/30', border: 'hover:border-purple-500/50 hover:bg-purple-500/10', desc: 'Crisis Damage Control' },
-  'fact-checker': { bg: 'bg-blue-500/15 text-blue-400 border-blue-500/30', border: 'hover:border-blue-500/50 hover:bg-blue-500/10', desc: 'True or False Verdict' },
-  'idea-checker': { bg: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30', border: 'hover:border-indigo-500/50 hover:bg-indigo-500/10', desc: '1-10 Viability Score' },
-};
 const placeholderPrompts: string[] = [
   "Research a Topic",
   "Help Me Write Code",
@@ -101,7 +87,6 @@ export const ChatInput = memo(({
 }: ChatInputProps) => {
   const [message, setMessage] = useState("");
   const [currentMode, setCurrentMode] = useState<ModeType>("normal");
-  const [showFeaturesModal, setShowFeaturesModal] = useState(false);
   const [promptIndex, setPromptIndex] = useState(0);
 
   useEffect(() => {
@@ -378,68 +363,6 @@ export const ChatInput = memo(({
                 </div>
               </DropdownMenuContent>
             </DropdownMenu>
-
-{/* CoreAI Features Dropdown - Rich Colorful Mini-Cards */}
-<DropdownMenu>
-  <DropdownMenuTrigger asChild>
-       <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="group h-9 px-2 sm:px-3.5 gap-1 sm:gap-2 rounded-full text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground bg-muted/40 hover:bg-muted/70 border border-border/50 hover:border-emerald-500/40 hover:shadow-[0_0_16px_-2px_rgba(16,185,129,0.35)] active:scale-95 transition-all duration-200 cursor-pointer shrink-0"
-          title="Open CoreAI Features"
-        >
-          <Sparkles className="h-4 w-4 text-emerald-400 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
-          <span className="hidden sm:inline">Features</span>
-          <ChevronDown className="h-3.5 w-3.5 opacity-60 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-        </Button>
-
-  </DropdownMenuTrigger>
-  <DropdownMenuContent align="start" className="w-[320px] sm:w-[420px] p-2.5 rounded-2xl bg-popover/95 backdrop-blur-xl border border-border/80 shadow-2xl z-50">
-    <div className="flex items-center justify-between px-2 py-1 mb-1.5 border-b border-border/40 pb-1.5">
-      <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-        <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-        CoreAI Features
-      </span>
-      <span className="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full font-bold border border-emerald-500/20">
-        {allCoreAiFeatures.length} Cards
-      </span>
-    </div>
-    {/* Smooth Scrollable 2-Column Card Grid */}
-    <div className="max-h-[310px] overflow-y-auto overscroll-contain touch-pan-y pr-1 space-y-1.5 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-1.5">
-      {allCoreAiFeatures.map((f) => {
-        const style = featureCardStyles[f.id] || {
-          bg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-          border: 'hover:border-emerald-500/50 hover:bg-emerald-500/10',
-          desc: 'Specialized feature'
-        };
-        return (
-          <DropdownMenuItem
-            key={f.id}
-            onClick={() => {
-              onSendMessage(f.prompt);
-              toast.success(`${f.label} activated!`);
-            }}
-            className={cn(
-              "flex items-start gap-2 p-2 rounded-xl cursor-pointer transition-all border text-left",
-              "bg-card/60 hover:bg-muted/80 text-foreground",
-              style.border,
-              "hover:-translate-y-0.5 active:translate-y-0"
-            )}
-          >
-            <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border mt-0.5 shadow-xs", style.bg)}>
-              <f.icon className="h-3.5 w-3.5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-xs text-foreground truncate">{f.label}</div>
-              <div className="text-[9px] text-muted-foreground truncate">{style.desc}</div>
-            </div>
-          </DropdownMenuItem>
-        );
-      })}
-    </div>
-  </DropdownMenuContent>
-</DropdownMenu>
 
           </div>
 

@@ -15,3 +15,8 @@
 # Build and sign-in branding
 - [x] Fix the image-save build error.
 - [x] Show the CoreAI logo and “Continue to CoreAI” on the existing sign-in button.
+
+# Specialist feature chatbots
+- [ ] Connect all eight CoreAI Explorer bots to their matching specialist responses.
+- [ ] Remove the duplicate Features menu beside Modes in the chat bar.
+- [ ] Verify bot launch, starter prompts, and specialist chat behavior.
