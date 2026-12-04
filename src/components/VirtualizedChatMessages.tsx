@@ -1,5 +1,5 @@
 import { memo, useRef, useEffect, useState, useCallback } from 'react';
-import { ChatMessage } from './ChatMessage';
+import { ChatMessage, WebSource } from './ChatMessage';
 import { TypingWaveform } from './TypingWaveform';
 import { ImageGenerationBubble } from './ImageGenerationBubble';
 import { AnimatePresence } from 'framer-motion';
@@ -10,6 +10,7 @@ interface Message {
   is_user: boolean;
   created_at: string;
   images?: any[];
+  sources?: WebSource[];
 }
 
 interface VirtualizedChatMessagesProps {
@@ -168,6 +169,7 @@ const VirtualizedChatMessages = memo(({
                 minute: '2-digit'
               })}
               images={message.images}
+              sources={message.sources}
               question={!message.is_user ? findQuestion(index) : undefined}
               onEdit={message.is_user ? () => onEditMessage?.(message.id, message.content, index) : undefined}
               onRegenerate={!message.is_user ? () => onRegenerateResponse?.(message.id, index) : undefined}
@@ -205,7 +207,7 @@ const VirtualizedChatMessages = memo(({
               const actualIndex = visibleRange.start + i;
               return (
                 <div 
-                  key={message.id}
+                  key={message.id} 
                   ref={(el) => measureRow(actualIndex, el)}
                 >
                   <ChatMessage
@@ -217,6 +219,7 @@ const VirtualizedChatMessages = memo(({
                       minute: '2-digit'
                     })}
                     images={message.images}
+                    sources={message.sources}
                     question={!message.is_user ? findQuestion(actualIndex) : undefined}
                     onEdit={message.is_user ? () => onEditMessage?.(message.id, message.content, actualIndex) : undefined}
                     onRegenerate={!message.is_user ? () => onRegenerateResponse?.(message.id, actualIndex) : undefined}
