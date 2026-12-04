@@ -20,3 +20,8 @@
 - [ ] Connect all eight CoreAI Explorer bots to their matching specialist responses.
 - [ ] Remove the duplicate Features menu beside Modes in the chat bar.
 - [ ] Verify bot launch, starter prompts, and specialist chat behavior.
+
+# Web search sources
+- [ ] Return live search results as structured source metadata alongside streamed answers.
+- [ ] Show source names, favicons, and clickable article links above searched answers.
+- [ ] Fix the current preview build errors and verify the search flow.
