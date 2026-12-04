@@ -5,7 +5,15 @@ import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 import coreaiLogo from '@/assets/coreai-logo.png';
 import { FullScreenImageViewer } from './FullScreenImageViewer';
-import { File as FileIcon } from 'lucide-react';
+import { File as FileIcon, Globe, ExternalLink } from 'lucide-react';
+
+export interface WebSource {
+  title: string;
+  url: string;
+  siteName: string;
+  domain: string;
+  snippet?: string;
+}
 
 interface ChatMessageProps {
   message: string;
@@ -13,6 +21,7 @@ interface ChatMessageProps {
   isUser: boolean;
   timestamp?: string;
   images?: any[];
+  sources?: WebSource[];
   isGeneratingImage?: boolean;
   onRegenerate?: () => void;
   onEdit?: () => void;
@@ -25,11 +34,13 @@ export const ChatMessage = memo(({
   isUser, 
   timestamp, 
   images, 
+  sources,
   isGeneratingImage,
   onRegenerate,
   onEdit,
   question
 }: ChatMessageProps) => {
+
   const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
   const [loadedImages, setLoadedImages] = useState<Record<number, boolean>>({});
 
@@ -168,7 +179,48 @@ export const ChatMessage = memo(({
           animate={{ opacity: 1 }}
           transition={{ duration: 0.15 }}
         >
+          {/* ChatGPT-Style Web Search Sources Pill & Favicon Cards */}
+          {!isUser && sources && sources.length > 0 && (
+            <div className="mb-3.5 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Globe className="h-3.5 w-3.5 text-cyan-500" />
+                <span>Sources ({sources.length})</span>
+              </div>
+              <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-muted">
+                {sources.map((src, idx) => (
+                  <a
+                    key={idx}
+                    href={src.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group/source flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-muted/60 hover:bg-muted text-foreground border border-border/50 text-xs transition-all hover:scale-[1.02] shrink-0 max-w-[210px]"
+                    title={`${src.title}\n${src.url}`}
+                  >
+                    <img
+                      src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(src.domain || 'google.com')}&sz=32`}
+                      alt={src.siteName || src.domain}
+                      className="h-3.5 w-3.5 rounded-xs object-contain shrink-0"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-medium truncate text-[11px] leading-tight text-foreground/90 group-hover/source:text-primary">
+                        {src.siteName || src.domain}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground truncate leading-tight">
+                        {src.title}
+                      </span>
+                    </div>
+                    <ExternalLink className="h-3 w-3 text-muted-foreground/60 opacity-0 group-hover/source:opacity-100 transition-opacity shrink-0 ml-auto" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
           {images && images.length > 0 && (
+
             <div className={cn(
               "mb-3 gap-2",
               images.length === 1 ? "block" : "grid grid-cols-2 sm:grid-cols-3"
@@ -254,7 +306,8 @@ export const ChatMessage = memo(({
     prevProps.message === nextProps.message &&
     prevProps.isGeneratingImage === nextProps.isGeneratingImage &&
     prevProps.images?.length === nextProps.images?.length &&
-    prevProps.question === nextProps.question
+    prevProps.question === nextProps.question &&
+    prevProps.sources?.length === nextProps.sources?.length
   );
 });
 
