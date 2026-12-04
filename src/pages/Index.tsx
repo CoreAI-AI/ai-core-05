@@ -792,8 +792,9 @@ const Index = () => {
       const decoder = new TextDecoder();
       if (!reader) throw new Error("No response body");
 
-      let accumulatedContent = "";
+       let accumulatedContent = "";
       let receivedImages: any[] = [];
+      let receivedSources: any[] = [];
       let buffer = "";
       let sawDone = false;
       setIsAITyping(false);
@@ -806,12 +807,9 @@ const Index = () => {
             if (data !== '[DONE]') {
               try {
                 const parsed = JSON.parse(data);
-                if (parsed.content) {
-                  accumulatedContent += parsed.content;
-                }
-                if (parsed.images) {
-                  receivedImages = parsed.images;
-                }
+                if (parsed.content) accumulatedContent += parsed.content;
+                if (parsed.images) receivedImages = parsed.images;
+                if (parsed.sources && Array.isArray(parsed.sources)) receivedSources = parsed.sources;
               } catch (e) {
                 console.error('Error parsing remaining buffer:', e);
               }
@@ -833,9 +831,13 @@ const Index = () => {
             }
             try {
               const parsed = JSON.parse(data);
+              if (parsed.sources && Array.isArray(parsed.sources)) {
+                receivedSources = parsed.sources;
+                updateMessageLocal(aiMessage.id, accumulatedContent, receivedImages.length > 0 ? receivedImages : undefined, receivedSources);
+              }
               if (parsed.content) {
                 accumulatedContent += parsed.content;
-                updateMessageLocal(aiMessage.id, accumulatedContent);
+                updateMessageLocal(aiMessage.id, accumulatedContent, receivedImages.length > 0 ? receivedImages : undefined, receivedSources.length > 0 ? receivedSources : undefined);
               }
               if (parsed.images) {
                 receivedImages = parsed.images;
@@ -851,11 +853,16 @@ const Index = () => {
       console.log('Final stream state:', {
         contentLength: accumulatedContent.length,
         imagesCount: receivedImages.length,
-        hasImages: receivedImages.length > 0
+        sourcesCount: receivedSources.length,
       });
 
-      if (accumulatedContent || receivedImages.length > 0) {
-        await updateMessage(aiMessage.id, accumulatedContent, receivedImages.length > 0 ? receivedImages : undefined);
+      if (accumulatedContent || receivedImages.length > 0 || receivedSources.length > 0) {
+        await updateMessage(
+          aiMessage.id, 
+          accumulatedContent, 
+          receivedImages.length > 0 ? receivedImages : undefined,
+          receivedSources.length > 0 ? receivedSources : undefined
+        );
       }
 
       setAttachedFiles([]);
