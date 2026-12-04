@@ -368,27 +368,33 @@ export const ChatInput = memo(({
                 </div>
              </DropdownMenuContent>
             </DropdownMenu>
-
-            {/* 🌐 Free Web Search Toggle Button */}
+            
+            {/* 🌐 ChatGPT-Style Matte Black/Grey Web Search Toggle Button */}
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={onToggleWebSearch}
-              className={`h-9 px-2.5 sm:px-3 gap-1.5 rounded-full text-xs sm:text-sm font-medium transition-all cursor-pointer shrink-0 border ${
+              className={`h-9 px-3 gap-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer shrink-0 border select-none ${
                 webSearchActive
-                  ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/40 shadow-sm"
-                  : "text-muted-foreground hover:text-foreground bg-muted/40 hover:bg-muted/70 border-border/50"
+                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 border-zinc-700/80 dark:border-zinc-300 shadow-sm active:scale-95"
+                  : "bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border-border/60 active:scale-95"
               }`}
-              title={webSearchActive ? "Web Search: ON (Click to turn off)" : "Turn ON Live Web Search (₹0 Free)"}
+              title={webSearchActive ? "Web Search: Active (Click to disable)" : "Search the web (₹0 Free)"}
             >
-              <Globe className={`h-4 w-4 ${webSearchActive ? "text-blue-500" : "text-muted-foreground"}`} />
-              <span className="hidden xs:inline">Search</span>
+              <div className="relative flex items-center justify-center">
+                <Globe className={`h-4 w-4 transition-colors ${
+                  webSearchActive ? "text-cyan-400 dark:text-cyan-600" : "text-muted-foreground"
+                }`} />
+                {webSearchActive && (
+                  <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
+                )}
+              </div>
+              <span className="font-medium">Search</span>
               {webSearchActive && (
-                <span className="h-1.5 w-1.5 rounded-full bg-blue-500 animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               )}
             </Button>
-
           </div>
 
                    {/* Right Actions: Animated Mic + Tactile Send Button */}
