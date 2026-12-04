@@ -18,6 +18,7 @@ export interface Message {
   is_user: boolean;
   created_at: string;
   images?: any;
+  sources?: any[];
 }
 
 export const useChats = (userId: string | undefined) => {
@@ -173,32 +174,36 @@ export const useChats = (userId: string | undefined) => {
   };
 
   // Update local React state only — for streaming chunks (no DB write)
-  const updateMessageLocal = (messageId: string, content: string, images?: any[]) => {
+  const updateMessageLocal = (messageId: string, content: string, images?: any[], sources?: any[]) => {
     setMessages(prev =>
       prev.map(msg =>
         msg.id === messageId
-          ? { ...msg, content, ...(images ? { images } : {}) }
+          ? { ...msg, content, ...(images ? { images } : {}), ...(sources ? { sources } : {}) }
           : msg
       )
     );
   };
 
   // Update a message and persist to DB (call once at end of streaming)
-  const updateMessage = async (messageId: string, content: string, images?: any[]) => {
+  const updateMessage = async (messageId: string, content: string, images?: any[], sources?: any[]) => {
     try {
       const updateData: any = { content };
       if (images && images.length > 0) updateData.images = images;
+      if (sources && sources.length > 0) updateData.sources = sources;
 
       const { error } = await sb
         .from('messages')
         .update(updateData)
         .eq('id', messageId);
 
-      if (error) throw error;
+      if (error) {
+        console.warn('DB update note:', error.message);
+      }
 
-      updateMessageLocal(messageId, content, images);
+      updateMessageLocal(messageId, content, images, sources);
     } catch (error: any) {
       console.error('Error updating message:', error);
+      updateMessageLocal(messageId, content, images, sources);
     }
   };
 
