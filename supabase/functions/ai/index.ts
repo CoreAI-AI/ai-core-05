@@ -276,29 +276,68 @@ ${DOST_RULES}`;
       });
     }
 
-    // 100% Free Lifetime Web Search Engine (DuckDuckGo + Google News RSS - ₹0 Cost)
+     // 100% Free Lifetime Web Search Engine (Clean Top 3-4 Verified Sources Filter)
     let liveWebData = "";
+    const extractedSources: Array<{ title: string; url: string; siteName: string; domain: string; snippet?: string }> = [];
+
     if (webSearch) {
       try {
+        // 1. DuckDuckGo Instant Answers & Deep Topics
         const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(message)}&format=json&no_html=1&skip_disambig=1`;
         const ddgRes = await fetch(ddgUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
         if (ddgRes.ok) {
           const ddgJson = await ddgRes.json();
           const abstract = ddgJson.AbstractText || ddgJson.Abstract || "";
-          if (abstract) {
-            liveWebData += `\n- Web Summary: ${abstract}\n- Source: ${ddgJson.AbstractURL || 'Public Web'}`;
+          const sourceUrl = ddgJson.AbstractURL || "";
+          if (abstract && sourceUrl) {
+            try {
+              const urlObj = new URL(sourceUrl);
+              const domain = urlObj.hostname.replace(/^www\./, '');
+              const siteName = ddgJson.AbstractSource || domain.split('.')[0].toUpperCase();
+              extractedSources.push({
+                title: ddgJson.Heading || abstract.slice(0, 60),
+                url: sourceUrl,
+                siteName,
+                domain,
+                snippet: abstract.slice(0, 160)
+              });
+            } catch (_) {}
           }
         }
 
-        // Live News Feed for Current/2026 data
+        // 2. Google News RSS for Live Verified Headlines (2026/Current)
         const newsUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(message)}&hl=en-IN&gl=IN&ceid=IN:en`;
         const newsRes = await fetch(newsUrl);
         if (newsRes.ok) {
           const xml = await newsRes.text();
-          const items = Array.from(xml.matchAll(/<item>[\s\S]*?<title>(.*?)<\/title>[\s\S]*?<link>(.*?)<\/link>/g)).slice(0, 4);
-          if (items.length > 0) {
-            liveWebData += "\n- Live Headlines: " + items.map(m => m[1].replace(/<!\[CDATA\[(.*?)\]\]>/g, '$1')).join("; ");
+          const matches = Array.from(xml.matchAll(/<item>[\s\S]*?<title>(.*?)<\/title>[\s\S]*?<link>(.*?)<\/link>[\s\S]*?<source[^>]*url="(.*?)"[^>]*>(.*?)<\/source>/g));
+          
+          for (const match of matches) {
+            if (extractedSources.length >= 4) break; // Strict 4 Sources Cap - No Clutter!
+            const rawTitle = match[1].replace(/<!\[CDATA\[(.*?)\]\]>/g, '$1').trim();
+            const link = match[2].trim();
+            const sourceSite = (match[4] || '').replace(/<!\[CDATA\[(.*?)\]\]>/g, '$1').trim();
+            
+            try {
+              const domain = match[3] ? new URL(match[3]).hostname.replace(/^www\./, '') : 'news.google.com';
+              // Filter out duplicates
+              if (!extractedSources.some(s => s.domain === domain || s.title === rawTitle)) {
+                extractedSources.push({
+                  title: rawTitle,
+                  url: link,
+                  siteName: sourceSite || domain.split('.')[0].toUpperCase(),
+                  domain,
+                  snippet: rawTitle
+                });
+              }
+            } catch (_) {}
           }
+        }
+
+        if (extractedSources.length > 0) {
+          liveWebData = extractedSources
+            .map((s, i) => `[Source ${i + 1}: ${s.siteName}] ${s.title} (URL: ${s.url})`)
+            .join("\n");
         }
       } catch (searchErr) {
         console.warn("Free web search warning:", searchErr);
@@ -306,7 +345,7 @@ ${DOST_RULES}`;
     }
 
     const finalSystemPrompt = liveWebData 
-      ? `${systemPrompt}\n\n=== LIVE INTERNET CONTEXT (₹0 Free Web Engine) ===\n${liveWebData}\nIncorporate these verified live facts into your answer and cite sources.\n=== END LIVE INTERNET ===`
+      ? `${systemPrompt}\n\n=== VERIFIED INTERNET CITATIONS (₹0 Web Search) ===\n${liveWebData}\nProvide an accurate, concise answer using these facts and naturally reference the sources.\n=== END CITATIONS ===`
       : systemPrompt;
 
     const messagesArray: any[] = [{ role: "system", content: finalSystemPrompt }];
@@ -470,14 +509,22 @@ ${DOST_RULES}`;
     const decoder = new TextDecoder();
     const encoder = new TextEncoder();
 
-    const stream = new ReadableStream({
+     const stream = new ReadableStream({
       async start(controller) {
         if (!reader) {
           controller.close();
           return;
         }
 
+        // Stream clean sources pill & icons immediately if web search was active
+        if (extractedSources.length > 0) {
+          controller.enqueue(
+            encoder.encode(`data: ${JSON.stringify({ sources: extractedSources })}\n\n`)
+          );
+        }
+
         let buffer = "";
+
         try {
           while (true) {
             const { done, value } = await reader.read();
