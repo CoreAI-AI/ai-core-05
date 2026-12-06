@@ -47,8 +47,8 @@ interface ChatInputProps {
   onTypingChange?: (isTyping: boolean) => void;
   isPremium?: boolean;
   onModelChange?: (model: string) => void;
-  webSearchActive?: boolean;
-  onToggleWebSearch?: () => void;
+  thinkModeActive?: boolean;
+  onToggleThinkMode?: () => void;
 }
 
 const availableModes: { id: ModeType; label: string; icon: any; color: string }[] = [
@@ -87,9 +87,10 @@ export const ChatInput = memo(({
   editingMessage,
   onCancelEdit,
   onTypingChange,
-  webSearchActive,
-  onToggleWebSearch,
+  thinkModeActive,
+  onToggleThinkMode,
 }: ChatInputProps) => {
+
   const [message, setMessage] = useState("");
   const [currentMode, setCurrentMode] = useState<ModeType>("normal");
   const [promptIndex, setPromptIndex] = useState(0);
@@ -369,30 +370,30 @@ export const ChatInput = memo(({
              </DropdownMenuContent>
             </DropdownMenu>
             
-            {/* 🌐 ChatGPT-Style Matte Black/Grey Web Search Toggle Button */}
+                        {/* 🧠 DeepSeek / ChatGPT Style "Think" Reasoning Toggle Button */}
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              onClick={onToggleWebSearch}
+              onClick={onToggleThinkMode}
               className={`h-9 px-3 gap-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer shrink-0 border select-none ${
-                webSearchActive
-                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 border-zinc-700/80 dark:border-zinc-300 shadow-sm active:scale-95"
+                thinkModeActive
+                  ? "bg-purple-950/80 text-purple-200 dark:bg-purple-900/40 dark:text-purple-300 border-purple-500/60 shadow-[0_0_15px_-2px_rgba(168,85,247,0.4)] active:scale-95"
                   : "bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border-border/60 active:scale-95"
               }`}
-              title={webSearchActive ? "Web Search: Active (Click to disable)" : "Search the web (₹0 Free)"}
+              title={thinkModeActive ? "Think Mode Active (Deep reasoning ON)" : "Turn ON Think Mode (Deep reasoning like DeepSeek R1)"}
             >
               <div className="relative flex items-center justify-center">
-                <Globe className={`h-4 w-4 transition-colors ${
-                  webSearchActive ? "text-cyan-400 dark:text-cyan-600" : "text-muted-foreground"
+                <Brain className={`h-4 w-4 transition-colors ${
+                  thinkModeActive ? "text-purple-400 dark:text-purple-300 animate-pulse" : "text-muted-foreground"
                 }`} />
-                {webSearchActive && (
-                  <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
+                {thinkModeActive && (
+                  <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-purple-400 animate-ping" />
                 )}
               </div>
-              <span className="font-medium">Search</span>
-              {webSearchActive && (
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span className="font-medium">Think</span>
+              {thinkModeActive && (
+                <span className="h-1.5 w-1.5 rounded-full bg-purple-400" />
               )}
             </Button>
           </div>
