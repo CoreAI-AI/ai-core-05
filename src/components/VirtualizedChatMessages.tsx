@@ -176,8 +176,12 @@ const VirtualizedChatMessages = memo(({
             />
           </div>
         ))}
+        ))}
         <AnimatePresence>
-          <TypingWaveform show={isAITyping} />
+          <TypingWaveform 
+            show={isAITyping} 
+            lastUserMessage={messages.slice().reverse().find(m => m.is_user)?.content} 
+          />
         </AnimatePresence>
         {isGeneratingImage && <ImageGenerationBubble prompt={imagePrompt} />}
       </div>
@@ -228,8 +232,11 @@ const VirtualizedChatMessages = memo(({
               );
             })}
             
-            <AnimatePresence>
-              <TypingWaveform show={isAITyping} />
+           <AnimatePresence>
+              <TypingWaveform 
+                show={isAITyping} 
+                lastUserMessage={messages.slice().reverse().find(m => m.is_user)?.content} 
+              />
             </AnimatePresence>
             {isGeneratingImage && <ImageGenerationBubble prompt={imagePrompt} />}
           </div>
