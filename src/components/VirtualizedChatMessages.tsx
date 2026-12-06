@@ -176,7 +176,7 @@ const VirtualizedChatMessages = memo(({
             />
           </div>
         ))}
-        ))}
+       
         <AnimatePresence>
           <TypingWaveform 
             show={isAITyping} 
