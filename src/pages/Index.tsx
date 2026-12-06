@@ -200,12 +200,12 @@ const Index = () => {
   };
   const { isOnline } = useOfflineDraft();
   
-  const [selectedModel, setSelectedModel] = useState<string>("google/gemini-2.5-flash");
-  const [webSearchActive, setWebSearchActive] = useState<boolean>(false);
+ const [selectedModel, setSelectedModel] = useState<string>("google/gemini-2.5-flash");
+  const [thinkModeActive, setThinkModeActive] = useState<boolean>(false);
   const [showSubscriptionPopup, setShowSubscriptionPopup] = useState(false);
   const [showManageSubscription, setShowManageSubscription] = useState(false);
   const { isPremium } = useSubscription();
-    const [headerLogoutState, setHeaderLogoutState] = useState<'idle' | 'loading' | 'success'>('idle');
+  const [headerLogoutState, setHeaderLogoutState] = useState<'idle' | 'loading' | 'success'>('idle');
 
   const handleHeaderLogout = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -554,7 +554,12 @@ const Index = () => {
     }
   };
 
-  const handleSendMessage = async (content: string, overrideMode?: ModeType, skipUserMsg?: boolean) => {
+    const handleSendMessage = async (
+    content: string, 
+    overrideMode?: string, 
+    skipUserMsg?: boolean,
+    explicitChat?: any
+  ) => {
     if (!content.trim() && attachedFiles.length === 0) return;
     if (editingMessage) {
       await handleSendEditedMessage(content);
@@ -575,8 +580,9 @@ const Index = () => {
       return;
     }
 
-    let chatToUse = currentChat;
+    let chatToUse = explicitChat || currentChat;
     if (!chatToUse) {
+
       const chatTitle = content.length > 50 ? content.substring(0, 47) + "..." : content;
       chatToUse = await createChat(chatTitle);
       if (!chatToUse) return;
@@ -743,11 +749,11 @@ const Index = () => {
           'Content-Type': 'application/json',
           ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
         },
-        body: JSON.stringify({
+       body: JSON.stringify({
           message: content,
           model: modelToUse,
           mode: currentActiveMode,
-          webSearch: webSearchActive,
+          thinkMode: thinkModeActive,
           companion: buildCompanionContext(content),
           image: attachedFiles.find(f => f.isImage)?.preview || null,
           images: attachedFiles.filter(f => f.isImage).map(f => f.preview),
@@ -1400,9 +1406,9 @@ const Index = () => {
                     onCancelEdit={() => setEditingMessage(null)} 
                     onTypingChange={setIsUserTyping}
                     isPremium={isPremium} 
-                    onModelChange={setSelectedModel} 
-                    webSearchActive={webSearchActive}
-                    onToggleWebSearch={() => setWebSearchActive(prev => !prev)}
+                     onModelChange={setSelectedModel} 
+                    thinkModeActive={thinkModeActive}
+                    onToggleThinkMode={() => setThinkModeActive(prev => !prev)}
                   />
                 </div>
               </div>
