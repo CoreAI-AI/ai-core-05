@@ -39,10 +39,10 @@ serve(async (req) => {
     const companionCtx = rawBody.companion ? sanitizeText(rawBody.companion) : "";
     const conversationHistory = rawBody.conversationHistory;
 
-     const {
+      const {
       model = "google/gemini-2.5-flash",
       mode = "normal",
-      webSearch = false,
+      thinkMode = false,
     } = rawBody;
 
     try {
@@ -276,77 +276,14 @@ ${DOST_RULES}`;
       });
     }
 
-     // 100% Free Lifetime Web Search Engine (Clean Top 3-4 Verified Sources Filter)
-    let liveWebData = "";
-    const extractedSources: Array<{ title: string; url: string; siteName: string; domain: string; snippet?: string }> = [];
+    const extractedSources: any[] = [];
 
-    if (webSearch) {
-      try {
-        // 1. DuckDuckGo Instant Answers & Deep Topics
-        const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(message)}&format=json&no_html=1&skip_disambig=1`;
-        const ddgRes = await fetch(ddgUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-        if (ddgRes.ok) {
-          const ddgJson = await ddgRes.json();
-          const abstract = ddgJson.AbstractText || ddgJson.Abstract || "";
-          const sourceUrl = ddgJson.AbstractURL || "";
-          if (abstract && sourceUrl) {
-            try {
-              const urlObj = new URL(sourceUrl);
-              const domain = urlObj.hostname.replace(/^www\./, '');
-              const siteName = ddgJson.AbstractSource || domain.split('.')[0].toUpperCase();
-              extractedSources.push({
-                title: ddgJson.Heading || abstract.slice(0, 60),
-                url: sourceUrl,
-                siteName,
-                domain,
-                snippet: abstract.slice(0, 160)
-              });
-            } catch (_) {}
-          }
-        }
+    // 🧠 Think Mode Logic OR ⚡ Default Concise Rule
+    const thinkInstruction = thinkMode
+      ? `\n\n=== 🧠 THINK MODE ACTIVE ===\nAnalyze deeply before answering. Provide a clear, step-by-step reasoning breakdown, consider edge cases, and give a comprehensive high-depth answer.\n=== END THINK MODE ===`
+      : `\n\n=== ⚡ CONCISE & PUNCHY RULE (DEFAULT) ===\nBe concise, direct, and crisp. Avoid lengthy introductory disclaimers, bloated essays, and repetitive filler. Deliver high-density value in fewer words unless the user explicitly asks for deep detail.\n=== END CONCISE RULE ===`;
 
-        // 2. Google News RSS for Live Verified Headlines (2026/Current)
-        const newsUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(message)}&hl=en-IN&gl=IN&ceid=IN:en`;
-        const newsRes = await fetch(newsUrl);
-        if (newsRes.ok) {
-          const xml = await newsRes.text();
-          const matches = Array.from(xml.matchAll(/<item>[\s\S]*?<title>(.*?)<\/title>[\s\S]*?<link>(.*?)<\/link>[\s\S]*?<source[^>]*url="(.*?)"[^>]*>(.*?)<\/source>/g));
-          
-          for (const match of matches) {
-            if (extractedSources.length >= 4) break; // Strict 4 Sources Cap - No Clutter!
-            const rawTitle = match[1].replace(/<!\[CDATA\[(.*?)\]\]>/g, '$1').trim();
-            const link = match[2].trim();
-            const sourceSite = (match[4] || '').replace(/<!\[CDATA\[(.*?)\]\]>/g, '$1').trim();
-            
-            try {
-              const domain = match[3] ? new URL(match[3]).hostname.replace(/^www\./, '') : 'news.google.com';
-              // Filter out duplicates
-              if (!extractedSources.some(s => s.domain === domain || s.title === rawTitle)) {
-                extractedSources.push({
-                  title: rawTitle,
-                  url: link,
-                  siteName: sourceSite || domain.split('.')[0].toUpperCase(),
-                  domain,
-                  snippet: rawTitle
-                });
-              }
-            } catch (_) {}
-          }
-        }
-
-        if (extractedSources.length > 0) {
-          liveWebData = extractedSources
-            .map((s, i) => `[Source ${i + 1}: ${s.siteName}] ${s.title} (URL: ${s.url})`)
-            .join("\n");
-        }
-      } catch (searchErr) {
-        console.warn("Free web search warning:", searchErr);
-      }
-    }
-
-    const finalSystemPrompt = liveWebData 
-      ? `${systemPrompt}\n\n=== VERIFIED INTERNET CITATIONS (₹0 Web Search) ===\n${liveWebData}\nProvide an accurate, concise answer using these facts and naturally reference the sources.\n=== END CITATIONS ===`
-      : systemPrompt;
+    const finalSystemPrompt = `${systemPrompt}${thinkInstruction}`;
 
     const messagesArray: any[] = [{ role: "system", content: finalSystemPrompt }];
 
@@ -376,11 +313,14 @@ ${DOST_RULES}`;
           .replace(/^(image of|generate an image of|generate image of|create an image of|make an image of|draw|photo of|picture of|ek|ki|ka|banao|image banao|tasveer banao)\s*/i, '')
           .trim() || message.trim();
         
+        // Auto-enhance prompt with 8K photorealistic cinematic parameters
+        const enhancedPrompt = `${cleanPrompt}, highly detailed, photorealistic, 8k resolution, cinematic lighting, sharp focus, masterpiece, professional photography`;
+        
         const seed = Math.floor(Math.random() * 10000000);
-        // High quality Flux model via Pollinations
-        const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(cleanPrompt)}?width=1024&height=1024&model=flux&nologo=true&seed=${seed}`;
+        const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(enhancedPrompt)}?width=1024&height=1024&model=flux&nologo=true&seed=${seed}`;
 
-        const textReply = `Here is your generated image of "${cleanPrompt}":`;
+        const textReply = `✨ Here is your high-definition image of **"${cleanPrompt}"**:`;
+
         const out = {
           content: textReply,
           images: [{ url: pollinationsUrl, type: "image/png", name: "generated-image.png" }]
