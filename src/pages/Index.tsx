@@ -53,7 +53,7 @@ import { buildCompanionContext, followUpGreeting } from "@/lib/companionMemory";
 
 // Smart Mode Intent Detector
 const detectSpecializedMode = (text: string): ModeType | null => {
-  const lower = text.toLowerCase().trim();
+const lower = text.toLowerCase().trim();
 
   // 1. Image Studio / Photo
   const imageWords = ["image", "photo", "picture", "tasveer", "tasvir", "chitra", "फोटो", "चित्र", "तस्वीर", "dp", "wallpaper"];
