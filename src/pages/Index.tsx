@@ -749,11 +749,12 @@ const Index = () => {
           'Content-Type': 'application/json',
           ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
         },
-       body: JSON.stringify({
+              body: JSON.stringify({
           message: content,
           model: modelToUse,
           mode: currentActiveMode,
           thinkMode: thinkModeActive,
+          responseLength: responseLength, // ⚡ Ab real response length AI ko jayegi
           companion: buildCompanionContext(content),
           image: attachedFiles.find(f => f.isImage)?.preview || null,
           images: attachedFiles.filter(f => f.isImage).map(f => f.preview),
