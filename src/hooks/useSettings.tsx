@@ -57,17 +57,30 @@ export const useSettings = (userId?: string) => {
 
   const settingsKey = userId ? `user_settings_${userId}` : 'user_settings_demo';
 
-  useEffect(() => {
-    const savedSettings = localStorage.getItem(settingsKey);
-    if (savedSettings) {
-      try {
-        const parsed = JSON.parse(savedSettings);
-        setSettings({ ...defaultSettings, ...parsed });
-      } catch (error) {
-        console.error('Error parsing settings:', error);
+    useEffect(() => {
+    const loadSettings = () => {
+      const savedSettings = localStorage.getItem(settingsKey);
+      if (savedSettings) {
+        try {
+          const parsed = JSON.parse(savedSettings);
+          setSettings({ ...defaultSettings, ...parsed });
+        } catch (error) {
+          console.error('Error parsing settings:', error);
+        }
       }
-    }
-    setIsLoading(false);
+      setIsLoading(false);
+    };
+
+    loadSettings();
+
+    const handleUpdate = () => loadSettings();
+    window.addEventListener('coreai_settings_updated', handleUpdate);
+    window.addEventListener('storage', handleUpdate);
+
+    return () => {
+      window.removeEventListener('coreai_settings_updated', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
   }, [settingsKey]);
 
   const updateSettings = (newSettings: Partial<UserSettings>) => {
