@@ -1138,10 +1138,11 @@ const Index = () => {
                         className="h-8 w-8 rounded-full ring-1 ring-border/60 hover:ring-2 hover:ring-primary/40 active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 ml-1 focus:outline-none overflow-hidden"
                         title="Account & Profile"
                       >
-                        <Avatar className="h-full w-full">
+                                                <Avatar className="h-full w-full">
                           <AvatarImage 
-                            src={user?.user_metadata?.avatar_url || user?.user_metadata?.picture} 
-                            alt={user?.user_metadata?.full_name || 'User'} 
+                            src={settings.profilePicture || user?.user_metadata?.avatar_url || user?.user_metadata?.picture} 
+                            alt={settings.displayName || user?.user_metadata?.full_name || 'User'} 
+                            className="object-cover"
                           />
                           <AvatarFallback className="bg-primary/15 text-primary font-bold text-xs">
                             {user?.email ? user.email.charAt(0).toUpperCase() : 'U'}
@@ -1153,8 +1154,9 @@ const Index = () => {
                     <DropdownMenuContent align="end" className="w-56 mt-2 rounded-xl p-1.5 shadow-xl border border-border/50 bg-popover z-50">
                       <div className="px-2.5 py-2 border-b border-border/40 mb-1">
                         <p className="text-xs font-semibold text-foreground truncate">
-                          {user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'My Account')}
+                          {settings.displayName || user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'My Account')}
                         </p>
+
                         <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
                       </div>
                       <DropdownMenuItem
