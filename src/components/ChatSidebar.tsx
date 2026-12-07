@@ -5,6 +5,7 @@ import {
   Sparkles, StickyNote, Globe, X, LogOut, ChevronsUpDown, Mail, Check
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useSettings } from "@/hooks/useSettings";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -40,6 +41,19 @@ interface ChatSidebarProps {
 export const ChatSidebar = ({
   chats,
   currentChat,
+  onSelectChat,
+  onNewChat,
+  onDeleteChat,
+  onExportChat,
+  onCollapse,
+  onOpenSettings,
+  user,
+  onSignOut,
+  onSelectFeature,
+}: ChatSidebarProps) => {
+  const { settings } = useSettings(user?.id);
+  const avatarSrc = settings.profilePicture || user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
+  const userDisplayName = settings.displayName || user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'Guest User');
   onSelectChat,
   onNewChat,
   onDeleteChat,
@@ -377,11 +391,11 @@ export const ChatSidebar = ({
             <button
               className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted/70 active:scale-[0.98] transition-all duration-200 group cursor-pointer text-left focus:outline-none border border-transparent hover:border-border/50"
             >
-              {/* Avatar with Google Photo Support */}
+                            {/* Avatar with Custom Photo & Google Support */}
               <Avatar className="h-9 w-9 rounded-full ring-1 ring-border/60 shadow-sm shrink-0">
                 <AvatarImage 
-                  src={user?.user_metadata?.avatar_url || user?.user_metadata?.picture} 
-                  alt={user?.user_metadata?.full_name || 'User'} 
+                  src={avatarSrc} 
+                  alt={userDisplayName} 
                   className="object-cover"
                 />
                 <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs">
@@ -393,7 +407,7 @@ export const ChatSidebar = ({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
                   <p className="text-[13px] font-semibold text-foreground truncate leading-tight">
-                    {user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'Guest User')}
+                    {userDisplayName}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
@@ -421,8 +435,9 @@ export const ChatSidebar = ({
             <div className="flex items-center gap-3 p-2.5 rounded-xl bg-muted/40 mb-1.5 border border-border/30">
               <Avatar className="h-10 w-10 rounded-full ring-1 ring-border shrink-0">
                 <AvatarImage 
-                  src={user?.user_metadata?.avatar_url || user?.user_metadata?.picture} 
-                  alt={user?.user_metadata?.full_name || 'User'} 
+                  src={avatarSrc} 
+                  alt={userDisplayName} 
+                  className="object-cover"
                 />
                 <AvatarFallback className="bg-primary/15 text-primary font-bold text-sm">
                   {user?.email ? user.email.charAt(0).toUpperCase() : 'U'}
@@ -430,8 +445,9 @@ export const ChatSidebar = ({
               </Avatar>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold text-foreground truncate">
-                  {user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'My Account')}
+                  {userDisplayName}
                 </p>
+
                 <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
                 <span className="inline-block mt-1 text-[10px] font-medium text-primary">CoreAI Lifetime Free</span>
               </div>
