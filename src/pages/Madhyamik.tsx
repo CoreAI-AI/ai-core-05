@@ -1,0 +1,433 @@
+import React, { useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { 
+  ArrowLeft, 
+  Globe2, 
+  Landmark, 
+  Dna, 
+  Upload, 
+  Image as ImageIcon, 
+  X, 
+  Sparkles, 
+  CheckCircle2, 
+  GraduationCap,
+  FileQuestion,
+  Layers
+} from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
+
+interface Subject {
+  id: "geography" | "history" | "lifescience";
+  name: string;
+  hindiName: string;
+  icon: any;
+  color: string;
+  borderColor: string;
+  bgColor: string;
+  description: string;
+  focusTopics: string;
+}
+
+const SUBJECTS: Subject[] = [
+  {
+    id: "geography",
+    name: "Geography",
+    hindiName: "भूगोल",
+    icon: Globe2,
+    color: "text-blue-400",
+    borderColor: "border-blue-500/30",
+    bgColor: "bg-blue-500/10",
+    description: "River landforms, Indian climate, agriculture, industries & map markings.",
+    focusTopics: "Landforms • Weather & Climate • Indian Agriculture • Water Resources"
+  },
+  {
+    id: "history",
+    name: "History",
+    hindiName: "इतिहास",
+    icon: Landmark,
+    color: "text-amber-400",
+    borderColor: "border-amber-500/30",
+    bgColor: "bg-amber-500/10",
+    description: "19th century renaissance, peasant & tribal rebellions, national movement.",
+    focusTopics: "Bengal Renaissance • Santhal & Indigo Rebellions • 1857 Revolt • Press & Nationalism"
+  },
+  {
+    id: "lifescience",
+    name: "Life Science",
+    hindiName: "जीवन विज्ञान",
+    icon: Dna,
+    color: "text-emerald-400",
+    borderColor: "border-emerald-500/30",
+    bgColor: "bg-emerald-500/10",
+    description: "Plant hormones, cell division (mitosis/meiosis), genetics & biodiversity.",
+    focusTopics: "Hormones & Reflex Arc • Cell Division • Mendel's Genetics • Ecology"
+  }
+];
+
+type QuestionMode = "qa" | "mcq" | "both";
+
+export default function Madhyamik() {
+  const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [selectedSubject, setSelectedSubject] = useState<Subject["id"]>("geography");
+  const [questionMode, setQuestionMode] = useState<QuestionMode>("qa");
+  const [uploadedFiles, setUploadedFiles] = useState<{ file: File; preview: string }[]>([]);
+  const [customQuery, setCustomQuery] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  // Handle multi-image selection
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    const newEntries: { file: File; preview: string }[] = [];
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      if (!file.type.startsWith("image/")) {
+        toast.error(`${file.name} is not an image`);
+        continue;
+      }
+      newEntries.push({
+        file,
+        preview: URL.createObjectURL(file)
+      });
+    }
+
+    setUploadedFiles((prev) => [...prev, ...newEntries]);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleRemoveImage = (index: number) => {
+    setUploadedFiles((prev) => {
+      const target = prev[index];
+      if (target?.preview) URL.revokeObjectURL(target.preview);
+      return prev.filter((_, i) => i !== index);
+    });
+  };
+
+  // Convert files to base64 and launch chat
+  const handleStartExamScanner = async () => {
+    setIsProcessing(true);
+
+    try {
+      // Convert images to base64 previews
+      const base64Images: string[] = [];
+      for (const item of uploadedFiles) {
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(item.file);
+        });
+        base64Images.push(base64);
+      }
+
+      const activeSubObj = SUBJECTS.find((s) => s.id === selectedSubject);
+      const subjectName = activeSubObj ? `${activeSubObj.name} (${activeSubObj.hindiName})` : selectedSubject;
+
+      // Smart prompt construction
+      let modeInstruction = "";
+      if (questionMode === "mcq") {
+        modeInstruction = "ONLY 10 HIGH-YIELD M.C.Q with options (A, B, C, D), correct answer, and 1-line crisp reason.";
+      } else if (questionMode === "both") {
+        modeInstruction = "Part 1: 5 Important M.C.Qs + Part 2: 6 High-Probability 2/3 Mark Questions with bullet-point memory tricks.";
+      } else {
+        modeInstruction = "8-10 Sure-Shot High-Yield Board Questions (1 mark, 2 marks, 3 marks) with 100% accurate, easy-to-remember points and a 💡 Memory Trick for each.";
+      }
+
+      const userNote = customQuery.trim() ? `\nUser Special Request: "${customQuery.trim()}"` : "";
+
+      const finalStarterPrompt = `[📚 MADHYAMIK 2027 EXAM SPECIAL - ${subjectName.toUpperCase()}]
+Uploaded Pages: ${uploadedFiles.length > 0 ? `${uploadedFiles.length} chapter pages attached` : "Direct Chapter Query"}
+Target Format: ${modeInstruction}${userNote}
+
+Important Board Rules:
+1. Filter out all non-essential filler; give ONLY questions with 80%+ probability in Madhyamik 2027.
+2. Keep answers short, punchy (max 2-3 bullets) with examiner keywords bolded.
+3. Every tough concept must have a 💡 Memory Trick so it can be learned in 60 seconds without boredom.`;
+
+      // Save to sessionStorage for Index.tsx to pick up
+      sessionStorage.setItem("coreai_madhyamik_active", "true");
+      sessionStorage.setItem("coreai_madhyamik_subject", subjectName);
+      sessionStorage.setItem("explore_prompt", finalStarterPrompt);
+      if (base64Images.length > 0) {
+        sessionStorage.setItem("coreai_madhyamik_images", JSON.stringify(base64Images));
+      } else {
+        sessionStorage.removeItem("coreai_madhyamik_images");
+      }
+
+      toast.success(`${subjectName} exam scanner starting!`);
+      navigate("/?madhyamik=1");
+    } catch (err: any) {
+      toast.error("Failed to process images. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-screen bg-background text-foreground select-none">
+      {/* Top Navbar */}
+      <div className="glass-navbar safe-area-top px-4 py-3 flex items-center justify-between border-b border-border/40 shrink-0">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate("/")}
+            className="h-9 w-9 rounded-xl hover:bg-muted/70 cursor-pointer"
+            title="Back to Chat"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-bold tracking-tight text-foreground flex items-center gap-1.5">
+              <GraduationCap className="w-4 h-4 text-emerald-400" />
+              Madhyamik 2027 Hub
+            </span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold uppercase tracking-wider">
+              High-Yield
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content Scrollable Area */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 scrollbar-hide">
+        <div className="max-w-3xl mx-auto space-y-6 pb-20">
+
+          {/* Intro Banner */}
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-transparent border border-emerald-500/20">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="text-base font-bold text-foreground">
+                  Sure-Shot Exam Preparation
+                </h1>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                  Chapter ke photos upload karo — AI sirf wahi Question-Answer nikalega jiske board exam mein aane ke 80%+ chances hain. Easy language, zero boring, 100% accurate.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Step 1: Select Subject */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <span className="w-4 h-4 rounded-full bg-primary/20 text-primary text-[10px] flex items-center justify-center font-bold">1</span>
+                Subject Select Karein
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {SUBJECTS.map((sub) => {
+                const Icon = sub.icon;
+                const isSelected = selectedSubject === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setSelectedSubject(sub.id)}
+                    className={`relative p-3.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[110px] ${
+                      isSelected
+                        ? `${sub.borderColor} ${sub.bgColor} shadow-sm ring-1 ring-emerald-500/40`
+                        : "border-border/50 bg-card/40 hover:bg-muted/40 hover:border-border"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <div className={`p-2 rounded-lg ${sub.bgColor} ${sub.color}`}>
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      {isSelected && (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      )}
+                    </div>
+                    <div className="mt-2">
+                      <div className="text-sm font-bold text-foreground">
+                        {sub.name}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground font-medium">
+                        {sub.hindiName}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Step 2: Chapter Photos Upload */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <span className="w-4 h-4 rounded-full bg-primary/20 text-primary text-[10px] flex items-center justify-center font-bold">2</span>
+                Chapter Photos Upload Karein (Unlimited)
+              </label>
+              <span className="text-[11px] text-muted-foreground">
+                {uploadedFiles.length} Photos Selected
+              </span>
+            </div>
+
+            {/* Hidden File Input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleFileChange}
+              className="hidden"
+            />
+
+            {/* Dropzone / Upload Trigger */}
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className="border-2 border-dashed border-border/70 hover:border-emerald-500/50 rounded-2xl p-6 text-center bg-card/30 hover:bg-muted/30 transition-all cursor-pointer group"
+            >
+              <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto mb-2.5 group-hover:scale-105 transition-transform">
+                <Upload className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-medium text-foreground">
+                Book / Notes ke photos tap karke select karein
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                1 se 5+ kitni bhi images ek saath upload kar sakte hain (Free & Unlimited)
+              </p>
+            </div>
+
+            {/* Image Previews Grid */}
+            {uploadedFiles.length > 0 && (
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 pt-2">
+                <AnimatePresence>
+                  {uploadedFiles.map((item, idx) => (
+                    <motion.div
+                      key={idx}
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.8 }}
+                      className="relative group aspect-square rounded-xl overflow-hidden border border-border/60 bg-muted/30"
+                    >
+                      <img
+                        src={item.preview}
+                        alt={`Page ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute bottom-1 left-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/70 text-white">
+                        P{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemoveImage(idx);
+                        }}
+                        className="absolute top-1 right-1 p-1 rounded-full bg-destructive text-destructive-foreground opacity-90 hover:opacity-100 hover:scale-110 transition-all cursor-pointer"
+                        title="Remove photo"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
+            )}
+          </div>
+
+          {/* Step 3: Output Format */}
+          <div className="space-y-3">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <span className="w-4 h-4 rounded-full bg-primary/20 text-primary text-[10px] flex items-center justify-center font-bold">3</span>
+              Aapko Kis Format Mein Chahiye?
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setQuestionMode("qa")}
+                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
+                  questionMode === "qa"
+                    ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-500/30"
+                    : "border-border/50 bg-card/40 hover:bg-muted/40 text-muted-foreground"
+                }`}
+              >
+                <FileQuestion className="w-4 h-4 shrink-0 text-emerald-400" />
+                <div>
+                  <div className="text-xs font-bold text-foreground">Sure-Shot Q/A</div>
+                  <div className="text-[10px] text-muted-foreground">High-chance 2/3 Mark + Tips</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setQuestionMode("mcq")}
+                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
+                  questionMode === "mcq"
+                    ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-500/30"
+                    : "border-border/50 bg-card/40 hover:bg-muted/40 text-muted-foreground"
+                }`}
+              >
+                <Layers className="w-4 h-4 shrink-0 text-blue-400" />
+                <div>
+                  <div className="text-xs font-bold text-foreground">Only M.C.Q</div>
+                  <div className="text-[10px] text-muted-foreground">1-Mark Board Patterns</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setQuestionMode("both")}
+                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
+                  questionMode === "both"
+                    ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-500/30"
+                    : "border-border/50 bg-card/40 hover:bg-muted/40 text-muted-foreground"
+                }`}
+              >
+                <Sparkles className="w-4 h-4 shrink-0 text-amber-400" />
+                <div>
+                  <div className="text-xs font-bold text-foreground">Q/A + M.C.Q</div>
+                  <div className="text-[10px] text-muted-foreground">Full Chapter Revision</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Optional specific chapter name / instruction */}
+          <div className="space-y-1.5">
+            <label className="text-[11px] text-muted-foreground font-medium">
+              Koi khas chapter ka naam ya topic? (Optional - Blank chhod sakte hain)
+            </label>
+            <input
+              type="text"
+              value={customQuery}
+              onChange={(e) => setCustomQuery(e.target.value)}
+              placeholder="e.g. Chapter 1 River Work / Santhal Rebellion / Cell Division"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-muted/30 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
+            />
+          </div>
+
+          {/* Final Launch CTA Button */}
+          <div className="pt-2">
+            <Button
+              type="button"
+              disabled={isProcessing}
+              onClick={handleStartExamScanner}
+              className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm tracking-wide shadow-lg shadow-emerald-900/20 cursor-pointer flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
+            >
+              <Sparkles className="w-4 h-4" />
+              {isProcessing
+                ? "Chapter Scan Ho Raha Hai..."
+                : uploadedFiles.length > 0
+                ? `${uploadedFiles.length} Photos Ke High-Yield Q/A Generate Karein`
+                : "Generate Sure-Shot Board Q/A"}
+            </Button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
