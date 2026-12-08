@@ -52,16 +52,9 @@ export const ChatSidebar = ({
   onSignOut,
   onSelectFeature,
 }: ChatSidebarProps) => {
-  const { settings } = useSettings(user?.id);
+ const { settings } = useSettings(user?.id);
   const avatarSrc = settings.profilePicture || user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
   const userDisplayName = settings.displayName || user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'Guest User');
-  onNewChat,
-  onDeleteChat,
-  onExportChat,
-  onCollapse,
-  onOpenSettings,
-  user,
-  onSignOut
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
