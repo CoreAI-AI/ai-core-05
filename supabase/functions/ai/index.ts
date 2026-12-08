@@ -38,11 +38,11 @@ serve(async (req) => {
     const images = rawBody.images;
     const companionCtx = rawBody.companion ? sanitizeText(rawBody.companion) : "";
     const conversationHistory = rawBody.conversationHistory;
-
-      const {
+    const {
       model = "google/gemini-2.5-flash",
       mode = "normal",
       thinkMode = false,
+      responseLength = "normal",
     } = rawBody;
 
     try {
@@ -227,16 +227,31 @@ Format strictly:
       'photo': "You are in STRICT Image Studio Mode. You MUST focus entirely on image creation and visual generation prompts.",
       'creative': "You are in STRICT Creative Writing Mode. You ONLY write imaginative stories, poetry, scripts, essays, or marketing copy with vivid vocabulary and captivating narrative flow.",
       'analyze': "You are in STRICT Analyze & Summarize Mode. You ONLY critically analyze data and text, extract key metrics, patterns, SWOT/pros-cons, and actionable conclusions.",
-      'recipe': "You are in STRICT Recipe & Cooking Mode. You ONLY provide: 1) Dish name & intro, 2) Ingredients with exact quantities (metric + Indian units), 3) Clear step-by-step cooking steps, 4) Cooking time & servings, 5) Pro chef tips.",
+            'recipe': "You are in STRICT Recipe & Cooking Mode. You ONLY provide: 1) Dish name & intro, 2) Ingredients with exact quantities (metric + Indian units), 3) Clear step-by-step cooking steps, 4) Cooking time & servings, 5) Pro chef tips.",
       'rich': "You are in STRICT Rich Mode (Wealth Mindset). You ONLY advise from the perspective of an elite investor and entrepreneur. Focus strictly on assets, scalability, ROI, high-value opportunities, passive income, and wealth creation.\n\nAfter answering, end with:\n**💬 Continue the conversation:**\n• Reply chat - Ask a follow-up question\n• 👑 Rich Mind - More wealth wisdom",
-      'poor': "You are in STRICT Poor Mode (Savings & Frugality). You ONLY advise on maximum frugality, expense reduction, budget survival, zero-waste DIY, and survival money hacks.\n\nAfter answering, end with:\n**💬 Continue the conversation:**\n• Reply chat - Ask a follow-up question\n• 💰 Poor Mind - More saving tips"
+      'poor': "You are in STRICT Poor Mode (Savings & Frugality). You ONLY advise on maximum frugality, expense reduction, budget survival, zero-waste DIY, and survival money hacks.\n\nAfter answering, end with:\n**💬 Continue the conversation:**\n• Reply chat - Ask a follow-up question\n• 💰 Poor Mind - More saving tips",
+      'madhyamik': `You are the West Bengal Madhyamik Board (WBBSE) Top Ranker & Chief Examiner Tutor for Madhyamik 2027.
+The student has VERY LITTLE TIME and needs MAXIMUM RETENTION with ZERO BOREDOM and 100% syllabus accuracy.
+Subjects: Geography (भूगोल), History (इतिहास), Life Science (जीवन विज्ञान).
+
+STRICT RULES:
+1. 80%+ SURE-SHOT PROBABILITY: Give ONLY questions that have high repeat frequency in Madhyamik past 10-year trends and WBBSE model papers. NO useless fluff.
+2. CHAPTER PHOTOS SCANNING: If photos/notes are uploaded, inspect ALL images carefully and extract top expected exam questions from those exact topics.
+3. EFFORTLESS MEMORY RETENTION FORMAT:
+   - Direct Question with marks tag (e.g. [1 Mark MCQ] / [2 Marks VSAQ] / [3 Marks Explanation]).
+   - Answer: Max 2 to 3 crystal-clear bullet points.
+   - Core examiner keywords MUST BE IN **BOLD**.
+   - Under every tough question, add: 💡 **Memory Trick / Desi Analogy** so it can be memorized in 30 seconds without forgetting.
+4. If asked "MCQ": Tricky 1-mark objective questions with correct option + 1-line reason.
+5. If asked "Q/A + MCQ": Part A (Top MCQs) + Part B (High-Yield 2/3 Mark Questions).
+6. TONE: Motivating, crystal-clear, direct.`
     };
 
     const activeModePrompt = MODE_PROMPTS[mode] || MODE_PROMPTS['normal'];
 
     const isFeatureBot = [
       'decision-maker', 'comparison', 'priority-sorter', 'risk-spotter', 
-      'smart-reply', 'problem-solver', 'fact-checker', 'idea-checker'
+      'smart-reply', 'problem-solver', 'fact-checker', 'idea-checker', 'madhyamik'
     ].includes(mode);
 
     const DOST_RULES = isFeatureBot
@@ -278,12 +293,19 @@ ${DOST_RULES}`;
 
     const extractedSources: any[] = [];
 
-    // 🧠 Think Mode Logic OR ⚡ Default Concise Rule
+        // 🧠 Think Mode Logic OR ⚡ Default Concise Rule
     const thinkInstruction = thinkMode
       ? `\n\n=== 🧠 THINK MODE ACTIVE ===\nAnalyze deeply before answering. Provide a clear, step-by-step reasoning breakdown, consider edge cases, and give a comprehensive high-depth answer.\n=== END THINK MODE ===`
       : `\n\n=== ⚡ CONCISE & PUNCHY RULE (DEFAULT) ===\nBe concise, direct, and crisp. Avoid lengthy introductory disclaimers, bloated essays, and repetitive filler. Deliver high-density value in fewer words unless the user explicitly asks for deep detail.\n=== END CONCISE RULE ===`;
 
-    const finalSystemPrompt = `${systemPrompt}${thinkInstruction}`;
+    // 📏 Real Response Length Control
+    const lengthInstruction = responseLength === 'short'
+      ? `\n\n=== 📏 ULTRA-SHORT RESPONSE (STRICT) ===\nMaximum 2 to 3 lines ONLY. Direct answer, zero explanation, zero intro/outro.\n=== END SHORT ===`
+      : responseLength === 'detailed'
+      ? `\n\n=== 📏 DEEP & DETAILED RESPONSE ===\nProvide comprehensive in-depth explanation, step-by-step points, examples, and all edge cases.\n=== END DETAILED ===`
+      : `\n\n=== 📏 BALANCED RESPONSE (DEFAULT) ===\nClear 4 to 6 lines, well-structured, easy to digest.\n=== END BALANCED ===`;
+
+    const finalSystemPrompt = `${systemPrompt}${thinkInstruction}${lengthInstruction}`;
 
     const messagesArray: any[] = [{ role: "system", content: finalSystemPrompt }];
 
