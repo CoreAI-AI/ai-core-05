@@ -2,7 +2,8 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { 
   Search, MessageSquare, Settings, Trash2, MoreVertical, FileText, FileDown, 
   PanelLeftClose, Pin, PinOff, Plus, ChevronDown, ChevronUp,
-  Sparkles, StickyNote, Globe, X, LogOut, ChevronsUpDown, Mail, Check
+  Sparkles, StickyNote, Globe, X, LogOut, ChevronsUpDown, Mail, Check,
+  GraduationCap
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSettings } from "@/hooks/useSettings";
@@ -301,9 +302,28 @@ export const ChatSidebar = ({
         </Button>
       </div>
 
-      {/* Navigation */}
+            {/* Navigation */}
       <div className="p-2 border-b border-sidebar-border/30">
         <nav className="space-y-1">
+          {/* 📚 Madhyamik 2027 Dedicated Exam Hub */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-between h-9 text-sm text-sidebar-foreground hover:bg-emerald-500/10 hover:text-emerald-400 rounded-xl group transition-all duration-150 font-medium cursor-pointer border border-emerald-500/20 bg-emerald-500/5 mb-1"
+            onClick={() => {
+              navigate('/madhyamik');
+              if (typeof window !== 'undefined' && window.innerWidth < 1024 && onCollapse) onCollapse();
+            }}
+          >
+            <div className="flex items-center min-w-0">
+              <GraduationCap className="w-4 h-4 mr-2.5 text-emerald-400 group-hover:scale-110 transition-transform duration-200 shrink-0" />
+              <span className="truncate">Madhyamik 2027</span>
+            </div>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold shrink-0 ml-1.5">
+              Special
+            </span>
+          </Button>
+
           <Button
             variant="ghost"
             size="sm"
