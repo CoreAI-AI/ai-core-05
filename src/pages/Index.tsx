@@ -900,13 +900,61 @@ const Index = () => {
       const botChat = await createChat(`${activeFeatureBot.name} Chat`);
       if (!botChat) return;
       featureBotChatRef.current = botChat;
-      if (starterPrompt) {
+            if (starterPrompt) {
         await handleSendMessage(starterPrompt, activeFeatureBot.id, false, botChat);
       }
     })();
   }, [authLoading, user?.id, activeFeatureBot?.id, createChat, handleSendMessage]);
 
+  // 📚 MADHYAMIK 2027 EXAM HUB AUTO-LAUNCH CONNECTION
+  useEffect(() => {
+    if (authLoading || !user || typeof window === 'undefined') return;
+    const isMadhyamik = sessionStorage.getItem('coreai_madhyamik_active') === 'true';
+    if (!isMadhyamik) return;
+
+    sessionStorage.removeItem('coreai_madhyamik_active');
+    const subject = sessionStorage.getItem('coreai_madhyamik_subject') || 'General';
+    sessionStorage.removeItem('coreai_madhyamik_subject');
+    const prompt = sessionStorage.getItem('explore_prompt') || `Madhyamik 2027 ${subject} Important Q/A`;
+    sessionStorage.removeItem('explore_prompt');
+
+    let rawImages: any[] = [];
+    try {
+      const stored = sessionStorage.getItem('coreai_madhyamik_images');
+      if (stored) {
+        rawImages = JSON.parse(stored);
+        sessionStorage.removeItem('coreai_madhyamik_images');
+      }
+    } catch (e) {
+      console.error("Madhyamik images parse error", e);
+    }
+
+    void (async () => {
+      const examChat = await createChat(`📚 ${subject} - Madhyamik 2027`);
+      if (!examChat) return;
+
+      if (rawImages.length > 0) {
+        const attached: AttachedItem[] = rawImages.map((img: any, idx: number) => ({
+          id: `madhyamik_img_${Date.now()}_${idx}`,
+          file: new File([], img.name || `chapter_page_${idx + 1}.jpg`, { type: img.type || 'image/jpeg' }),
+          preview: img.preview,
+          name: img.name || `Chapter Page ${idx + 1}`,
+          size: 1024,
+          isImage: true,
+        }));
+        setAttachedFiles(attached);
+      }
+
+      toast.success(`📚 Madhyamik 2027: ${subject} Chapter Loaded! Scanning pages...`);
+
+      setTimeout(() => {
+        handleSendMessage(prompt, 'madhyamik', false, examChat);
+      }, 350);
+    })();
+  }, [authLoading, user?.id, createChat, handleSendMessage]);
+
   const handleSwitchModeAndExecute = async (targetMode: ModeType, prompt: string) => {
+
     setChatMode(targetMode);
     setPendingSwitch(null);
     toast.success(`Switched to ${targetMode.toUpperCase()} mode`);
