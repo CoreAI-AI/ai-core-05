@@ -554,20 +554,24 @@ const Index = () => {
     }
   };
 
-    const handleSendMessage = async (
+   const handleSendMessage = async (
     content: string, 
     overrideMode?: string, 
     skipUserMsg?: boolean,
-    explicitChat?: any
+    explicitChat?: any,
+    explicitAttachedItems?: AttachedItem[]
   ) => {
-    if (!content.trim() && attachedFiles.length === 0) return;
+    const filesToUse = explicitAttachedItems || attachedFiles;
+    if (!content.trim() && filesToUse.length === 0) return;
     if (editingMessage) {
       await handleSendEditedMessage(content);
       return;
     }
     if (!user) return;
 
-    const currentActiveMode = activeFeatureBot?.id || overrideMode || chatMode;
+    // Madhyamik Chatroom mein hamesha 'madhyamik' mode locked rahega
+    const isMadhyamikChat = currentChat?.title?.includes('Madhyamik 2027') || explicitChat?.title?.includes('Madhyamik 2027');
+    const currentActiveMode = activeFeatureBot?.id || overrideMode || (isMadhyamikChat ? 'madhyamik' : chatMode);
 
     const gate = usageLimits.checkCanSend(currentActiveMode);
     if (!gate.allowed) {
@@ -590,9 +594,9 @@ const Index = () => {
 
     if (!skipUserMsg) {
       // Map all attached files to message images array
-      const messageImages = attachedFiles.length > 0 ? attachedFiles.map(f => ({
+      const messageImages = filesToUse.length > 0 ? filesToUse.map(f => ({
         url: f.preview || "",
-        type: f.file.type,
+        type: f.file?.type || 'image/jpeg',
         name: f.name
       })) : undefined;
 
@@ -756,8 +760,8 @@ const Index = () => {
           thinkMode: thinkModeActive,
           responseLength: responseLength, // ⚡ Ab real response length AI ko jayegi
           companion: buildCompanionContext(content),
-          image: attachedFiles.find(f => f.isImage)?.preview || null,
-          images: attachedFiles.filter(f => f.isImage).map(f => f.preview),
+         image: filesToUse.find(f => f.isImage)?.preview || null,
+          images: filesToUse.filter(f => f.isImage).map(f => f.preview),
           fileText: fileTextToSend,
           fileName: fileNameToSend,
           conversationHistory
@@ -929,28 +933,36 @@ const Index = () => {
       console.error("Madhyamik images parse error", e);
     }
 
-    void (async () => {
+        void (async () => {
       const examChat = await createChat(`📚 ${subject} - Madhyamik 2027`);
       if (!examChat) return;
 
+      let attached: AttachedItem[] = [];
       if (rawImages.length > 0) {
-        const attached: AttachedItem[] = rawImages.map((img: any, idx: number) => ({
-          id: `madhyamik_img_${Date.now()}_${idx}`,
-          file: new File([], img.name || `chapter_page_${idx + 1}.jpg`, { type: img.type || 'image/jpeg' }),
-          preview: img.preview,
-          name: img.name || `Chapter Page ${idx + 1}`,
-          size: 1024,
-          isImage: true,
-        }));
+        attached = rawImages.map((img: any, idx: number) => {
+          const previewUrl = typeof img === 'string' ? img : (img?.preview || '');
+          const fileName = typeof img === 'object' && img?.name ? img.name : `Chapter Page ${idx + 1}`;
+          const fileType = typeof img === 'object' && img?.type ? img.type : 'image/jpeg';
+          return {
+            id: `madhyamik_img_${Date.now()}_${idx}`,
+            file: new File([], fileName, { type: fileType }),
+            preview: previewUrl,
+            name: fileName,
+            size: 1024,
+            isImage: true,
+          };
+        });
         setAttachedFiles(attached);
       }
 
       toast.success(`📚 Madhyamik 2027: ${subject} Chapter Loaded! Scanning pages...`);
 
+      // Seedhe 'attached' array bhej rahe hain taaki 0 second mein Vision AI ko images mil jayein
       setTimeout(() => {
-        handleSendMessage(prompt, 'madhyamik', false, examChat);
-      }, 350);
+        handleSendMessage(prompt, 'madhyamik', false, examChat, attached);
+      }, 150);
     })();
+
   }, [authLoading, user?.id, createChat, handleSendMessage]);
 
   const handleSwitchModeAndExecute = async (targetMode: ModeType, prompt: string) => {
