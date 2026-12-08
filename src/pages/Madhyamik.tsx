@@ -113,8 +113,8 @@ export default function Madhyamik() {
     setIsProcessing(true);
 
     try {
-      // Convert images to base64 previews
-      const base64Images: string[] = [];
+     // Convert images to structured preview objects
+      const base64Images: { preview: string; name: string; type: string }[] = [];
       for (const item of uploadedFiles) {
         const base64 = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
@@ -122,7 +122,11 @@ export default function Madhyamik() {
           reader.onerror = reject;
           reader.readAsDataURL(item.file);
         });
-        base64Images.push(base64);
+        base64Images.push({
+          preview: base64,
+          name: item.file.name,
+          type: item.file.type || 'image/jpeg'
+        });
       }
 
       const activeSubObj = SUBJECTS.find((s) => s.id === selectedSubject);
