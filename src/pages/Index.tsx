@@ -1449,6 +1449,7 @@ const Index = () => {
                   <ChatInput 
                     onSendMessage={handleSendMessage} 
                     disabled={isLoading} 
+                    hasAttachments={attachedFiles.length > 0}
                     onFileSelect={handleFileSelect}
                     onFilesSelect={handleFilesSelect} 
                     onModeChange={setChatMode} 
