@@ -26,6 +26,7 @@ import AdminWaitlist from '@/pages/AdminWaitlist';
 import NotFound from '@/pages/NotFound';
 import { Navigate } from 'react-router-dom';
 import OfficialLaunch from '@/pages/OfficialLaunch';
+import Madhyamik from '@/pages/Madhyamik';
 
 export const AnimatedRoutes = () => {
   const location = useLocation();
@@ -114,9 +115,10 @@ export const AnimatedRoutes = () => {
         <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />
         <Route path="/privacy-policy" element={<PageTransition><PrivacyPolicy /></PageTransition>} />
         <Route path="/terms" element={<PageTransition><Terms /></PageTransition>} />
-        <Route path="/terms-and-conditions" element={<PageTransition><TermsAndConditions /></PageTransition>} />
+       <Route path="/terms-and-conditions" element={<PageTransition><TermsAndConditions /></PageTransition>} />
         <Route path="/features" element={<PageTransition><Features /></PageTransition>} />
-       <Route path="/plans" element={<Navigate to="/" replace />} />
+        <Route path="/madhyamik" element={<PageTransition><Madhyamik /></PageTransition>} />
+        <Route path="/plans" element={<Navigate to="/" replace />} />
         {/* Google OAuth Callback Handler - 404 prevent karega */}
         <Route path="/auth/callback" element={<Navigate to="/" replace />} />
         <Route path="/faq" element={<PageTransition><FAQ /></PageTransition>} />
