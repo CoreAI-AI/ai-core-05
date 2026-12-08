@@ -49,6 +49,7 @@ interface ChatInputProps {
   onModelChange?: (model: string) => void;
   thinkModeActive?: boolean;
   onToggleThinkMode?: () => void;
+  hasAttachments?: boolean;
 }
 
 const availableModes: { id: ModeType; label: string; icon: any; color: string }[] = [
@@ -150,21 +151,20 @@ export const ChatInput = memo(({
     }
   };
 
-  const handleSubmit = (e?: React.FormEvent) => {
+    const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (message.trim() && !disabled) {
-      triggerHaptic();
-      const sanitized = sanitizeInput(message.trim());
-      const validation = chatMessageSchema.safeParse({ content: sanitized });
-      if (!validation.success) {
-        toast.error("Please enter a valid message");
-        return;
-      }
-      onSendMessage(sanitized);
-      setMessage("");
-      if (textareaRef.current) {
-        textareaRef.current.style.height = "auto";
-      }
+    if (disabled) return;
+    
+    // Agar photo attach hai aur message blank hai toh default Madhyamik exam prompt send karega
+    const contentToSend = message.trim() || (hasAttachments ? "Scan these chapter photos and give high-probability Madhyamik 2027 Q/A" : "");
+    if (!contentToSend) return;
+
+    triggerHaptic();
+    const sanitized = sanitizeInput(contentToSend);
+    onSendMessage(sanitized);
+    setMessage("");
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
     }
   };
 
@@ -423,11 +423,11 @@ export const ChatInput = memo(({
             <Button
               type="button"
               onClick={() => handleSubmit()}
-              disabled={!message.trim() || disabled}
+              disabled={(!message.trim() && !hasAttachments) || disabled}
               className={`h-9 w-9 rounded-full p-0 transition-all duration-200 flex items-center justify-center shrink-0 shadow-xs ${
                 disabled
                   ? "bg-muted/50 text-muted-foreground/30 cursor-wait scale-95"
-                  : message.trim()
+                  : (message.trim() || hasAttachments)
                   ? "bg-foreground text-background hover:opacity-95 hover:scale-105 active:scale-90 shadow-md cursor-pointer"
                   : "bg-muted/50 text-muted-foreground/30 cursor-not-allowed"
               }`}
