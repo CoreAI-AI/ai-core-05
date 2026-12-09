@@ -140,9 +140,9 @@ export const MarkdownRenderer = memo(({ content, className = "" }: MarkdownRende
           em: ({ children, ...props }) => (
             <em className="italic" {...props}>{children}</em>
           ),
-        }}
+                }}
       >
-        {content}
+        {cleanContent}
       </ReactMarkdown>
     </div>
   );
