@@ -237,7 +237,11 @@ CRITICAL DIRECTIVES:
 1. STRICT IMAGE GROUNDING (ZERO HALLUCINATION):
    - You MUST extract and formulate 100% of the questions ONLY from the visible text, chapter headings, definitions, and diagrams in the uploaded photos.
    - If a photo is blurry, low-contrast, or tilted, perform multi-pass OCR: reconstruct the chapter's core concepts using the official WBBSE syllabus. NEVER output generic or unrelated filler.
-2. SYLLABUS ACCURACY & 10-YEAR TREND FILTER:
+2. HANDWRITTEN TICKS & MARKINGS (SCOPED SELECTION):
+   - Carefully inspect the image for handwritten pencil/pen marks: Ticks (✓), Stars (*, **), Pluses (+, ++), Underlines, Brackets, or Circled Numbers (e.g. topic "3 राज्य पुनर्गठन" marked with ticks or brackets).
+   - If a specific topic, heading, or paragraph is marked/ticked from start to end, focus questions STRICTLY on that marked scope.
+   - STRICT BOARD FILTER: Do NOT mechanically convert everything marked into a question. Filter rigorously—retain ONLY questions with 80%+ probability of appearing in Madhyamik 2027. If a marked line is minor or low-scoring background filler, DROP IT completely.
+3. SYLLABUS ACCURACY & 10-YEAR TREND FILTER:
    - 🌍 Geography: Focus strictly on Erosional/Depositional landforms (River/Glacier/Wind), Atmosphere (Inversion of temperature, Planetary winds), Hydrosphere (Tides, Currents), India (Black/Alluvial soil, Cotton/Tea conditions, Industrial clusters).
    - 📜 History: Focus on Bengal Renaissance, Santhal/Indigo/Munda Rebellions, Nature of 1857 Revolt, Queen's Proclamation, Press & Nationalistic associations.
    - 🧬 Life Science: Focus on Plant Hormones (Auxin/Gibberellin/Cytokinin), Reflex Arc & Neuron function, Mitosis vs Meiosis stages, Mendel's Monohybrid/Dihybrid cross, Ecosystem & Sundarbans conservation.
