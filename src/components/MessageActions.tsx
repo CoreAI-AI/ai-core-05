@@ -11,7 +11,9 @@ import {
   Pin,
   Share2,
   Flag,
-  Pencil
+  Pencil,
+  Link2,
+  Sparkles
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -20,6 +22,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ShareResultCard } from "@/components/ShareResultCard";
@@ -53,9 +62,64 @@ export const MessageActions = ({
   onPin,
   isPinned
 }: MessageActionsProps) => {
-  const [copyState, setCopyState] = useState<"idle" | "loading" | "success">("idle");
-  const [shareOpen, setShareOpen] = useState(false);
+   const [copyState, setCopyState] = useState<"idle" | "loading" | "success">("idle");
+  const [shareChatOpen, setShareChatOpen] = useState(false);
+  const [shareCardOpen, setShareCardOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const [feedback, setFeedback] = useState<'good' | 'bad' | null>(null);
+
+  // ChatGPT-style safe Unicode Base64 Share Link Generator
+  const getShareUrl = () => {
+    try {
+      const payload = {
+        title: currentQuestion ? currentQuestion.slice(0, 60) : "CoreAI Conversation",
+        q: currentQuestion || "",
+        a: message || "",
+        t: Date.now()
+      };
+      const jsonStr = JSON.stringify(payload);
+      const encoded = btoa(encodeURIComponent(jsonStr).replace(/%([0-9A-F]{2})/g, (_, p1) => String.fromCharCode(parseInt(p1, 16))));
+      return `${window.location.origin}/?share=${encodeURIComponent(encoded)}`;
+    } catch (e) {
+      return window.location.href;
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    const url = getShareUrl();
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      toast.success("Share link copied! Anyone with this link can view this chat.");
+      setTimeout(() => setShareCopied(false), 2000);
+    } catch (err) {
+      toast.error("Failed to copy link");
+    }
+  };
+
+  const handleWhatsAppShare = () => {
+    const url = getShareUrl();
+    const text = `Check out this conversation on CoreAI:\n${url}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+  };
+
+  const handleNativeShare = async () => {
+    const url = getShareUrl();
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: currentQuestion || "CoreAI Chat",
+          text: "Check out this AI conversation on CoreAI:",
+          url: url
+        });
+      } catch (err) {
+        // User cancelled share
+      }
+    } else {
+      handleCopyShareLink();
+    }
+  };
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
 
@@ -227,20 +291,18 @@ export const MessageActions = ({
           </>
         )}
       </button>
-
-      {/* Direct Share Result Card Button */}
+      {/* Direct Share Chat Button (ChatGPT Style) */}
       {!isUser && (
         <button
-          onClick={() => setShareOpen(true)}
+          onClick={() => setShareChatOpen(true)}
           className="h-7 px-2 rounded-lg flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 active:scale-95 transition-all cursor-pointer select-none"
-          title="Share Result Card"
+          title="Share chat link"
         >
           <Share2 className="h-3.5 w-3.5 text-primary" />
           <span className="hidden sm:inline">Share</span>
         </button>
       )}
-
-      {/* Feedback Buttons */}
+{/* Feedback Buttons */}
       {!isUser && (
         <>
           <Button
@@ -322,10 +384,13 @@ export const MessageActions = ({
                 {isPinned ? 'Unpin message' : 'Pin message'}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={handleShare} className="gap-2.5 cursor-pointer rounded-xl text-xs sm:text-sm">
-              <Share2 className="h-4 w-4 text-primary" />
-              Share result card
+      
+            {/* 3-Dot Menu: Card Option */}
+            <DropdownMenuItem onClick={() => setShareCardOpen(true)} className="gap-2.5 cursor-pointer rounded-xl text-xs sm:text-sm">
+              <Sparkles className="h-4 w-4 text-primary" />
+              Card
             </DropdownMenuItem>
+
             <DropdownMenuSeparator className="my-1" />
             <DropdownMenuItem onClick={handleReport} className="gap-2.5 cursor-pointer rounded-xl text-xs sm:text-sm text-destructive focus:text-destructive">
               <Flag className="h-4 w-4" />
@@ -348,15 +413,88 @@ export const MessageActions = ({
         </Button>
       )}
 
-      {/* Share Result Card Dialog */}
+      {/* Visual Result Card Modal */}
       {!isUser && (
         <ShareResultCard
-          open={shareOpen}
-          onOpenChange={setShareOpen}
+          open={shareCardOpen}
+          onOpenChange={setShareCardOpen}
           question={currentQuestion}
           answer={message}
         />
       )}
+
+      {/* ChatGPT-Style Share Link Dialog */}
+      {!isUser && (
+        <Dialog open={shareChatOpen} onOpenChange={setShareChatOpen}>
+          <DialogContent className="sm:max-w-md bg-card border-border/60 backdrop-blur-xl p-5 rounded-2xl shadow-2xl">
+            <DialogHeader className="space-y-1.5 text-left">
+              <div className="flex items-center gap-2 text-primary">
+                <Share2 className="h-5 w-5" />
+                <DialogTitle className="text-base sm:text-lg font-bold">Share link to Chat</DialogTitle>
+              </div>
+              <DialogDescription className="text-xs text-muted-foreground">
+                Anyone with this link will be able to view and continue this conversation on CoreAI.
+              </DialogDescription>
+            </DialogHeader>
+
+            {/* Chat Preview snippet */}
+            <div className="my-2 p-3 rounded-xl bg-muted/40 border border-border/40 text-xs space-y-1">
+              <p className="font-semibold text-foreground truncate">
+                {currentQuestion || "CoreAI Conversation"}
+              </p>
+              <p className="text-muted-foreground line-clamp-2 leading-relaxed">
+                {message}
+              </p>
+            </div>
+
+            {/* Link box & Copy */}
+            <div className="flex items-center gap-2 mt-1">
+              <div className="flex-1 px-3 py-2 rounded-xl bg-background/80 border border-border/60 text-xs text-muted-foreground truncate font-mono select-all">
+                {getShareUrl()}
+              </div>
+              <Button
+                size="sm"
+                onClick={handleCopyShareLink}
+                className="h-9 px-3.5 rounded-xl font-medium shrink-0"
+              >
+                {shareCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 mr-1 text-emerald-400 stroke-[2.5]" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 mr-1" />
+                    Copy Link
+                  </>
+                )}
+              </Button>
+            </div>
+
+            {/* Social Quick Share options */}
+            <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-border/30">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleWhatsAppShare}
+                className="h-9 rounded-xl text-xs gap-1.5 hover:bg-emerald-500/10 hover:text-emerald-500 hover:border-emerald-500/30"
+              >
+                <span>💬</span> WhatsApp
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleNativeShare}
+                className="h-9 rounded-xl text-xs gap-1.5 hover:bg-primary/10 hover:text-primary hover:border-primary/30"
+              >
+                <Share2 className="h-3.5 w-3.5" /> More Options
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      
     </div>
   );
 };
