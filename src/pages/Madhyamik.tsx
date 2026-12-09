@@ -157,22 +157,28 @@ export default function Madhyamik() {
       const activeSubObj = SUBJECTS.find((s) => s.id === selectedSubject);
       const subjectName = activeSubObj ? `${activeSubObj.name} (${activeSubObj.hindiName})` : selectedSubject;
 
-      // Smart prompt construction with Board Exam Precision
+            // Smart prompt construction with Board Exam Precision (DIRECT Q&A ONLY, ZERO FLUFF)
       let modeInstruction = "";
       if (questionMode === "mcq") {
-        modeInstruction = "ONLY 10 HIGH-YIELD M.C.Q (1 Mark each): 4 Options (A, B, C, D) + Correct Answer + 1-Line Board Examiner Reason.";
+        modeInstruction = "ONLY 10 HIGH-YIELD M.C.Q (1 Mark each): 4 Options (A, B, C, D) + Correct Answer + 1-Line Board Examiner Reason. Clean plain text only.";
       } else if (questionMode === "long") {
-        modeInstruction = "4-5 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Complete Board-grade answer with Introduction, Headings, Point-by-point explanation, and essential Diagram indication.";
+        modeInstruction = "4-5 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Direct Headings, point-by-point Board-grade explanation. Clean text only.";
       } else if (questionMode === "both") {
-        modeInstruction = "Part 1: 5 Critical M.C.Qs (1 Mark) + Part 2: 4 High-Probability Short Questions (2/3 Marks) + Part 3: 2 Long Questions (5 Marks).";
-            } else {
-        modeInstruction = "8-10 Sure-Shot 2 & 3 Mark Questions: Direct Question and Direct Answer only with 2-3 crystal-clear points. NO memory tricks, NO fluff.";
+        modeInstruction = "Part 1: 5 Critical M.C.Qs (1 Mark) + Part 2: 4 High-Probability Short Questions (2/3 Marks) + Part 3: 2 Long Questions (5 Marks). Direct Q&A only.";
+      } else {
+        modeInstruction = "8-10 Sure-Shot 2 & 3 Mark Questions: Direct Question and Direct Answer only with 2-3 crystal-clear points. Zero memory tricks, zero commentary.";
       }
-      ...
-      Important Board Rules:
-      1. Filter out all non-essential filler; give ONLY questions with 80%+ probability in Madhyamik 2027.
-      2. DIRECT Question and Answer only. ZERO memory tricks, zero extra talk.
-      3. NEVER use LaTeX math ($...$, \\frac, \\circ, \\text). Write clean text like 82½° or 82° 30' E.`;
+
+      const userNote = customQuery.trim() ? `\nUser Special Request: "${customQuery.trim()}"` : "";
+
+      const finalStarterPrompt = `[📚 MADHYAMIK 2027 EXAM SPECIAL - ${subjectName.toUpperCase()}]
+Uploaded Pages: ${uploadedFiles.length > 0 ? `${uploadedFiles.length} chapter pages attached` : "Direct Chapter Query"}
+Target Format: ${modeInstruction}${userNote}
+
+Important Board Rules:
+1. Filter out all non-essential filler; give ONLY questions with 80%+ probability in Madhyamik 2027.
+2. DIRECT Question and Answer only. ZERO memory tricks, zero greetings, zero filler.
+3. NEVER use LaTeX math symbols ($ or \\frac or \\circ or \\text). Always write clean normal text (like 82½° or 82.5° or 82° 30' E).`;
 
       // Save to sessionStorage for Index.tsx to pick up
       sessionStorage.setItem("coreai_madhyamik_active", "true");
