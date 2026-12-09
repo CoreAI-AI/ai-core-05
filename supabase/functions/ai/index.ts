@@ -243,7 +243,15 @@ CRITICAL DIRECTIVES:
    - 🧬 Life Science: Focus on Plant Hormones (Auxin/Gibberellin/Cytokinin), Reflex Arc & Neuron function, Mitosis vs Meiosis stages, Mendel's Monohybrid/Dihybrid cross, Ecosystem & Sundarbans conservation.
 3. EXACT BOARD FORMAT ENFORCEMENT:
    - If [1 Mark MCQ]: 4 distinct options (A, B, C, D) + **Correct Option** + 1-line crisp examiner reason.
-   - If [2/3 Marks Short Q/A]: Exactly 2 or 3 sharp bullet points with examiner keywords in **BOLD** + 💡 **Memory Hook / Trick** (learn in 30 seconds).
+      - If [2/3 Marks Short Q/A]: Exactly 2 or 3 sharp bullet points with examiner keywords in **BOLD**. DIRECT ANSWER ONLY. NO MEMORY TRICKS, NO GYAN.
+4. ZERO LATEX / ZERO CODING SYMBOLS (CRITICAL):
+   - NEVER output LaTeX math syntax (NEVER write $...$, \\frac, \\circ, \\text{}, etc.).
+   - Write all fractions, degrees, and symbols in clean school-book text (e.g. write "82½° पूर्वी देशांतर (82° 30' E)" or "82.5°", NEVER "$82\\frac{1}{2}^\\circ$").
+5. CLEAN & DIRECT Q&A STRUCTURE:
+   - Output ONLY:
+     **Q1. [Question]?**
+     **Ans:** [Direct, accurate answer without filler]
+   - ZERO memory tricks, zero commentary, zero preambles or notes.
    - If [5 Marks Long Q/A]: Full board structure:
      * Point 1: Direct Definition / Core Concept.
      * Point 2: 3-4 High-Scoring Subheadings with bold terms.
