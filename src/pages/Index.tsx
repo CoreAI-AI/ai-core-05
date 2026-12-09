@@ -228,10 +228,13 @@ const Index = () => {
   const [isAITyping, setIsAITyping] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   
-  // Multi-file attached state (up to 10 images)
+    // Multi-file attached state (up to 10 images)
   const [attachedFiles, setAttachedFiles] = useState<AttachedItem[]>([]);
   const selectedFile = attachedFiles[0]?.file || null;
   const filePreview = attachedFiles[0]?.preview || null;
+
+  // 📚 Madhyamik Dynamic Format State (qa, mcq, long, both)
+  const [madhyamikFormat, setMadhyamikFormat] = useState<'qa' | 'mcq' | 'long' | 'both'>('qa');
 
   const [chatMode, setChatMode] = useState<ModeType>('normal');
   const [pendingSwitch, setPendingSwitch] = useState<{
@@ -584,12 +587,37 @@ const Index = () => {
       return;
     }
 
-    let chatToUse = explicitChat || currentChat;
+        let chatToUse = explicitChat || currentChat;
     if (!chatToUse) {
-
       const chatTitle = content.length > 50 ? content.substring(0, 47) + "..." : content;
       chatToUse = await createChat(chatTitle);
       if (!chatToUse) return;
+    }
+
+    // 📚 Agar Madhyamik chat mein photos upload hui hain, toh format ke hisaab se display & AI prompt set karein
+    let displayContent = content;
+    let promptForAI = content;
+
+    if (isMadhyamikChat && filesToUse.length > 0) {
+      const formatLabels: Record<string, string> = {
+        qa: "📝 Format: Short Q/A (2 & 3 Marks)",
+        mcq: "🎯 Format: Only M.C.Q (1 Mark)",
+        long: "📖 Format: Long Q/A (5 Marks)",
+        both: "⚡ Format: Complete Exam Pack (MCQ + Short + Long)"
+      };
+
+      const formatInstructions: Record<string, string> = {
+        qa: "Scan these chapter photos and generate 8-10 Sure-Shot 2 & 3 Marks Short Questions: Direct definition, differences, and causes with max 2-3 crystal-clear points and a 💡 Memory Trick for each. All core examiner keywords in BOLD.",
+        mcq: "Scan these chapter photos and generate ONLY 10 HIGH-YIELD M.C.Q (1 Mark each): 4 Options (A, B, C, D) + Correct Answer + 1-Line Board Examiner Reason.",
+        long: "Scan these chapter photos and generate 4-5 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Complete Board-grade answer with Introduction, Headings, Point-by-point explanation, and essential Diagram indication.",
+        both: "Scan these chapter photos and generate a Complete Madhyamik 2027 Exam Pack: Part 1: 5 Critical M.C.Qs (1 Mark) + Part 2: 4 High-Probability Short Questions (2/3 Marks) + Part 3: 2 Long Questions (5 Marks) with 💡 Memory Tricks."
+      };
+
+      const baseInstruction = formatInstructions[madhyamikFormat] || formatInstructions.qa;
+      const userCustomNote = content.trim() ? `\nStudent Specific Query: "${content.trim()}"` : "";
+
+      promptForAI = `${baseInstruction}${userCustomNote}`;
+      displayContent = content.trim() ? `${content.trim()}\n(${formatLabels[madhyamikFormat]})` : formatLabels[madhyamikFormat];
     }
 
     if (!skipUserMsg) {
@@ -600,7 +628,7 @@ const Index = () => {
         name: f.name
       })) : undefined;
 
-      const userMessage = await addMessage(chatToUse.id, content, true, messageImages);
+      const userMessage = await addMessage(chatToUse.id, displayContent, true, messageImages);
       if (!userMessage) return;
 
       userScrolledUpRef.current = false;
@@ -1413,8 +1441,37 @@ const Index = () => {
               )}
               
               {/* Lovable-Style Multi-File Preview Strip (up to 10 files) */}
-              {attachedFiles.length > 0 && (
+                            {attachedFiles.length > 0 && (
                 <div className="px-3 sm:px-4 pt-2 pb-1">
+                  {/* 📚 Har Baar Photo Upload Hone Par Dynamic Format Selector Bar */}
+                  {currentChat?.title?.includes('Madhyamik 2027') && (
+                    <div className="max-w-3xl xl:max-w-4xl mx-auto mb-2 flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none">
+                      <span className="text-[11px] font-semibold text-emerald-400 shrink-0 flex items-center gap-1 mr-1">
+                        🎯 Select Format:
+                      </span>
+                      {[
+                        { id: 'qa', label: 'Short Q/A (2/3 Marks)', icon: '📝' },
+                        { id: 'mcq', label: 'Only MCQ (1 Mark)', icon: '🎯' },
+                        { id: 'long', label: 'Long Q/A (5 Marks)', icon: '📖' },
+                        { id: 'both', label: 'Complete Set', icon: '⚡' },
+                      ].map((fmt) => (
+                        <button
+                          key={fmt.id}
+                          type="button"
+                          onClick={() => setMadhyamikFormat(fmt.id as any)}
+                          className={`px-2.5 py-1 rounded-xl text-xs font-medium shrink-0 transition-all flex items-center gap-1.5 border active:scale-95 cursor-pointer ${
+                            madhyamikFormat === fmt.id
+                              ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/60 shadow-[0_0_10px_rgba(16,185,129,0.25)] font-semibold"
+                              : "bg-muted/50 text-muted-foreground border-border/40 hover:bg-muted hover:text-foreground"
+                          }`}
+                        >
+                          <span>{fmt.icon}</span>
+                          <span>{fmt.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="max-w-3xl xl:max-w-4xl mx-auto flex items-center gap-2 overflow-x-auto py-1 scrollbar-none">
                     {attachedFiles.map((item) => (
                       <div 
