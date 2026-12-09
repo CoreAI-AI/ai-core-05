@@ -3,16 +3,32 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { CodeBlock } from './CodeBlock';
 
+// Clean ugly LaTeX and math code into clean textbook text
+const cleanMathAndUglySymbols = (text: string): string => {
+  if (!text) return "";
+  return text
+    .replace(/\\frac\{1\}\{2\}/g, "½")
+    .replace(/\\frac\{1\}\{4\}/g, "¼")
+    .replace(/\\frac\{3\}\{4\}/g, "¾")
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "$1/$2")
+    .replace(/\^?\\circ/g, "°")
+    .replace(/\\text\{([^}]+)\}/g, "$1")
+    .replace(/\$([^$]+)\$/g, "$1");
+};
+
 interface MarkdownRendererProps {
   content: string;
   className?: string;
 }
 
 export const MarkdownRenderer = memo(({ content, className = "" }: MarkdownRendererProps) => {
+  const cleanContent = cleanMathAndUglySymbols(content);
+
   return (
     <div className={className}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
+
         components={{
           img: ({ src, alt }) => (
             <img 
