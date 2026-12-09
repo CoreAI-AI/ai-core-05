@@ -136,8 +136,14 @@ export async function renderCard(answer: string, question?: string): Promise<Blo
     const logo = await loadImg(coreaiLogo);
 
   const cardX = 80, cardW = W - 160, inX = cardX + 40, inW = cardW - 80;
-  const qText = toPlainText(question?.trim() || "Ask anything on CoreAI");
-  const aText = `“${toPlainText(answer)}”`;
+    // Clean up technical prompts for clean sharing
+  let cleanQ = question?.trim() || "Ask anything on CoreAI";
+  if (cleanQ.includes("MADHYAMIK 2027")) {
+    const subMatch = cleanQ.match(/MADHYAMIK 2027 EXAM SPECIAL - ([^\]]+)\]/i);
+    cleanQ = subMatch ? `📚 Madhyamik 2027: ${subMatch[1].trim()} High-Yield Q/A` : "📚 Madhyamik 2027 Exam Revision";
+  }
+  const qText = toPlainText(cleanQ);
+  const aText = toPlainText(answer);
   const qf = layout(ctx, qText, inW - 260, qText.length < 120 ? 48 : qText.length < 300 ? 40 : 34, 500);
   const aSize = aText.length < 300 ? 50 : aText.length < 800 ? 40 : aText.length < 2000 ? 32 : 28;
   const af = layout(ctx, aText, inW - 330, aSize, 600);
