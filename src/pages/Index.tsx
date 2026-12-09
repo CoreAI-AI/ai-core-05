@@ -606,11 +606,11 @@ const Index = () => {
         both: "⚡ Format: Complete Exam Pack (MCQ + Short + Long)"
       };
 
-      const formatInstructions: Record<string, string> = {
-        qa: "Scan these chapter photos and generate 8-10 Sure-Shot 2 & 3 Marks Short Questions: Direct definition, differences, and causes with max 2-3 crystal-clear points and a 💡 Memory Trick for each. All core examiner keywords in BOLD.",
-        mcq: "Scan these chapter photos and generate ONLY 10 HIGH-YIELD M.C.Q (1 Mark each): 4 Options (A, B, C, D) + Correct Answer + 1-Line Board Examiner Reason.",
-        long: "Scan these chapter photos and generate 4-5 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Complete Board-grade answer with Introduction, Headings, Point-by-point explanation, and essential Diagram indication.",
-        both: "Scan these chapter photos and generate a Complete Madhyamik 2027 Exam Pack: Part 1: 5 Critical M.C.Qs (1 Mark) + Part 2: 4 High-Probability Short Questions (2/3 Marks) + Part 3: 2 Long Questions (5 Marks) with 💡 Memory Tricks."
+           const formatInstructions: Record<string, string> = {
+        qa: "Scan these chapter photos and generate 8-10 Sure-Shot 2 & 3 Marks Short Questions. DIRECT Question and Direct Answer ONLY. NO memory tricks, NO commentary. Clean 2-3 bullet points. NEVER use LaTeX ($ or \\frac) - write clean text like 82½° or 82.5°.",
+        mcq: "Scan these chapter photos and generate ONLY 10 HIGH-YIELD M.C.Q (1 Mark each): 4 Options (A, B, C, D) + Correct Option + 1-Line Reason. Clean text only, NO LaTeX.",
+        long: "Scan these chapter photos and generate 4-5 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Direct Headings and point-by-point answer. Clean text only, NO LaTeX.",
+        both: "Scan these chapter photos and generate a Complete Madhyamik 2027 Exam Pack: Part 1: 5 MCQs + Part 2: 4 Short Q/A + Part 3: 2 Long Questions. DIRECT Q&A ONLY, NO memory tricks, NO LaTeX code."
       };
 
       const baseInstruction = formatInstructions[madhyamikFormat] || formatInstructions.qa;
