@@ -937,6 +937,67 @@ const Index = () => {
       }
     })();
   }, [authLoading, user?.id, activeFeatureBot?.id, createChat, handleSendMessage]);
+    // 🔗 CHATGPT-STYLE SHARED CHAT URL DETECTOR & LOADER
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const searchParams = new URLSearchParams(window.location.search);
+    let shareParam = searchParams.get('share');
+    if (!shareParam && window.location.hash.includes('share=')) {
+      const hashParams = new URLSearchParams(window.location.hash.slice(1));
+      shareParam = hashParams.get('share');
+    }
+
+    if (!shareParam) return;
+
+    try {
+      const raw = decodeURIComponent(shareParam);
+      const decodedStr = decodeURIComponent(
+        Array.prototype.map.call(atob(raw), (c: string) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
+      );
+      const parsed = JSON.parse(decodedStr);
+
+      if (parsed && (parsed.q || parsed.a)) {
+        const sharedChat: Chat = {
+          id: `shared_${Date.now()}`,
+          title: parsed.title || parsed.q?.slice(0, 40) || 'Shared Conversation',
+          created_at: new Date(parsed.t || Date.now()).toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+
+        const sharedMsgs: Message[] = [];
+        if (parsed.q) {
+          sharedMsgs.push({
+            id: `shared_q_${Date.now()}`,
+            chat_id: sharedChat.id,
+            content: parsed.q,
+            is_user: true,
+            created_at: new Date(parsed.t || Date.now()).toISOString(),
+          });
+        }
+        if (parsed.a) {
+          sharedMsgs.push({
+            id: `shared_a_${Date.now() + 1}`,
+            chat_id: sharedChat.id,
+            content: parsed.a,
+            is_user: false,
+            created_at: new Date((parsed.t || Date.now()) + 1000).toISOString(),
+          });
+        }
+
+        setCurrentChat(sharedChat);
+        setMessages(sharedMsgs);
+        toast.success("Shared conversation opened! You can now continue chatting.");
+
+        // URL ko clean karein bina page reload huye
+        const cleanPath = window.location.pathname;
+        window.history.replaceState({}, document.title, cleanPath);
+      }
+    } catch (err) {
+      console.error("Failed to load shared conversation:", err);
+      toast.error("Could not load shared conversation");
+    }
+  }, []);
 
   // 📚 MADHYAMIK 2027 EXAM HUB AUTO-LAUNCH CONNECTION
   useEffect(() => {
