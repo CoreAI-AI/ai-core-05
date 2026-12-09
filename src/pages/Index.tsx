@@ -606,11 +606,11 @@ const Index = () => {
         both: "⚡ Format: Complete Exam Pack (MCQ + Short + Long)"
       };
 
-           const formatInstructions: Record<string, string> = {
-        qa: "Scan these chapter photos and generate 8-10 Sure-Shot 2 & 3 Marks Short Questions. DIRECT Question and Direct Answer ONLY. NO memory tricks, NO commentary. Clean 2-3 bullet points. NEVER use LaTeX ($ or \\frac) - write clean text like 82½° or 82.5°.",
-        mcq: "Scan these chapter photos and generate ONLY 10 HIGH-YIELD M.C.Q (1 Mark each): 4 Options (A, B, C, D) + Correct Option + 1-Line Reason. Clean text only, NO LaTeX.",
-        long: "Scan these chapter photos and generate 4-5 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Direct Headings and point-by-point answer. Clean text only, NO LaTeX.",
-        both: "Scan these chapter photos and generate a Complete Madhyamik 2027 Exam Pack: Part 1: 5 MCQs + Part 2: 4 Short Q/A + Part 3: 2 Long Questions. DIRECT Q&A ONLY, NO memory tricks, NO LaTeX code."
+     const formatInstructions: Record<string, string> = {
+        qa: "Scan these chapter photos. Focus strictly on handwritten ticked/marked/bracketed sections (like topic 3). Generate 8-10 Sure-Shot 2 & 3 Marks Short Questions from marked topics with 80%+ Madhyamik probability. DIRECT Q&A ONLY. NO memory tricks. Clean 2-3 bullets. NO LaTeX.",
+        mcq: "Scan these chapter photos. Focus strictly on handwritten ticked/marked sections. Generate ONLY 10 HIGH-YIELD M.C.Q (1 Mark each): 4 Options (A, B, C, D) + Correct Option + 1-Line Reason. Clean text only, NO LaTeX.",
+        long: "Scan these chapter photos. Focus strictly on handwritten ticked/marked sections. Generate 4-5 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Direct Headings and point-by-point answer. Clean text only, NO LaTeX.",
+        both: "Scan these chapter photos. Focus strictly on handwritten ticked/marked sections. Generate a Complete Madhyamik 2027 Exam Pack: Part 1: 5 MCQs + Part 2: 4 Short Q/A + Part 3: 2 Long Questions. DIRECT Q&A ONLY, NO memory tricks, NO LaTeX code."
       };
 
       const baseInstruction = formatInstructions[madhyamikFormat] || formatInstructions.qa;
