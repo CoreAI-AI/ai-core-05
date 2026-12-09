@@ -165,20 +165,14 @@ export default function Madhyamik() {
         modeInstruction = "4-5 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Complete Board-grade answer with Introduction, Headings, Point-by-point explanation, and essential Diagram indication.";
       } else if (questionMode === "both") {
         modeInstruction = "Part 1: 5 Critical M.C.Qs (1 Mark) + Part 2: 4 High-Probability Short Questions (2/3 Marks) + Part 3: 2 Long Questions (5 Marks).";
-      } else {
-        modeInstruction = "8-10 Sure-Shot 2 & 3 Mark Questions: Direct definition, differences, and causes with max 2-3 crystal-clear points and a 💡 Memory Trick for each.";
+            } else {
+        modeInstruction = "8-10 Sure-Shot 2 & 3 Mark Questions: Direct Question and Direct Answer only with 2-3 crystal-clear points. NO memory tricks, NO fluff.";
       }
-
-      const userNote = customQuery.trim() ? `\nUser Special Request: "${customQuery.trim()}"` : "";
-
-      const finalStarterPrompt = `[📚 MADHYAMIK 2027 EXAM SPECIAL - ${subjectName.toUpperCase()}]
-Uploaded Pages: ${uploadedFiles.length > 0 ? `${uploadedFiles.length} chapter pages attached` : "Direct Chapter Query"}
-Target Format: ${modeInstruction}${userNote}
-
-Important Board Rules:
-1. Filter out all non-essential filler; give ONLY questions with 80%+ probability in Madhyamik 2027.
-2. Keep answers short, punchy (max 2-3 bullets) with examiner keywords bolded.
-3. Every tough concept must have a 💡 Memory Trick so it can be learned in 60 seconds without boredom.`;
+      ...
+      Important Board Rules:
+      1. Filter out all non-essential filler; give ONLY questions with 80%+ probability in Madhyamik 2027.
+      2. DIRECT Question and Answer only. ZERO memory tricks, zero extra talk.
+      3. NEVER use LaTeX math ($...$, \\frac, \\circ, \\text). Write clean text like 82½° or 82° 30' E.`;
 
       // Save to sessionStorage for Index.tsx to pick up
       sessionStorage.setItem("coreai_madhyamik_active", "true");
