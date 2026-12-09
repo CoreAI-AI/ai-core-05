@@ -178,8 +178,9 @@ Target Format: ${modeInstruction}${userNote}
 Important Board Rules:
 1. Filter out all non-essential filler; give ONLY questions with 80%+ probability in Madhyamik 2027.
 2. DIRECT Question and Answer only. ZERO memory tricks, zero greetings, zero filler.
-3. NEVER use LaTeX math symbols ($ or \\frac or \\circ or \\text). Always write clean normal text (like 82½° or 82.5° or 82° 30' E).`;
-
+3. NEVER use LaTeX math symbols ($ or \frac or \circ or \text). Always write clean normal text (like 82½° or 82.5° or 82° 30' E).
+4. HANDWRITTEN TICKS & MARKINGS: If any topic/paragraph is ticked (✓), starred (*), or bracketed (e.g. topic 3), focus strictly on that marked scope. Extract ONLY high-yield 80%+ Madhyamik board questions from the marked portion and DROP unimportant filler.`;
+      
       // Save to sessionStorage for Index.tsx to pick up
       sessionStorage.setItem("coreai_madhyamik_active", "true");
       sessionStorage.setItem("coreai_madhyamik_subject", subjectName);
