@@ -607,10 +607,10 @@ const Index = () => {
       };
 
      const formatInstructions: Record<string, string> = {
-        qa: "Scan these chapter photos. Focus strictly on handwritten ticked/marked/bracketed sections (like topic 3). Generate 8-10 Sure-Shot 2 & 3 Marks Short Questions from marked topics with 80%+ Madhyamik probability. DIRECT Q&A ONLY. NO memory tricks. Clean 2-3 bullets. NO LaTeX.",
-        mcq: "Scan these chapter photos. Focus strictly on handwritten ticked/marked sections. Generate ONLY 10 HIGH-YIELD M.C.Q (1 Mark each): 4 Options (A, B, C, D) + Correct Option + 1-Line Reason. Clean text only, NO LaTeX.",
-        long: "Scan these chapter photos. Focus strictly on handwritten ticked/marked sections. Generate 4-5 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Direct Headings and point-by-point answer. Clean text only, NO LaTeX.",
-        both: "Scan these chapter photos. Focus strictly on handwritten ticked/marked sections. Generate a Complete Madhyamik 2027 Exam Pack: Part 1: 5 MCQs + Part 2: 4 Short Q/A + Part 3: 2 Long Questions. DIRECT Q&A ONLY, NO memory tricks, NO LaTeX code."
+        qa: "Scan these chapter photos. Focus strictly on handwritten ticked/marked/bracketed sections (like topic 3). Generate MAXIMUM 5 Sure-Shot 2 & 3 Marks Short Questions with highest 80%+ probability in past 5 years WBBSE papers. DIRECT Q&A ONLY. Easy to memorize in 2-3 crisp bullet points with **bold keywords**. NO memory tricks, NO LaTeX.",
+        mcq: "Scan these chapter photos. Focus strictly on handwritten ticked/marked sections. Generate MAXIMUM 5 HIGH-YIELD M.C.Q (1 Mark each): 4 Options (A, B, C, D) + Correct Option + 1-Line Reason. Clean text only, NO LaTeX.",
+        long: "Scan these chapter photos. Focus strictly on handwritten ticked/marked sections. Generate MAXIMUM 3 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Direct Headings and point-by-point easy-to-learn answers. Clean text only, NO LaTeX.",
+        both: "Scan these chapter photos. Focus strictly on handwritten ticked/marked sections. Generate MAXIMUM 5 QUESTIONS TOTAL (2 MCQs + 2 Short Q/A + 1 Long Question). Pure high-yield essentials, easy to memorize. DIRECT Q&A ONLY, NO LaTeX."
       };
 
       const baseInstruction = formatInstructions[madhyamikFormat] || formatInstructions.qa;
