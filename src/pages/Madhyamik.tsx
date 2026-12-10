@@ -166,11 +166,14 @@ export default function Madhyamik() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [selectedSubject, setSelectedSubject] = useState<Subject["id"]>("geography");
+    const [selectedSubject, setSelectedSubject] = useState<Subject["id"]>("geography");
   const [questionMode, setQuestionMode] = useState<QuestionMode>("qa");
   const [uploadedFiles, setUploadedFiles] = useState<{ file: File; preview: string }[]>([]);
   const [customQuery, setCustomQuery] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
+
+  // Selected subject ke format cards nikalna
+  const activeFormats = SUBJECT_FORMATS[selectedSubject] || SUBJECT_FORMATS.geography;
 
   // Handle multi-image selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -471,7 +474,7 @@ Important Board Rules:
               Aapko Kis Format Mein Chahiye?
             </label>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <button
                 type="button"
                 onClick={() => setQuestionMode("qa")}
@@ -483,8 +486,8 @@ Important Board Rules:
               >
                 <FileQuestion className="w-4 h-4 shrink-0 text-emerald-400 mb-2" />
                 <div>
-                  <div className="text-xs font-bold text-foreground">Short Q/A</div>
-                  <div className="text-[10px] text-muted-foreground">2 & 3 Marks + Tips</div>
+                  <div className="text-xs font-bold text-foreground">{activeFormats.qa.title}</div>
+                  <div className="text-[10px] text-muted-foreground">{activeFormats.qa.subtitle}</div>
                 </div>
               </button>
 
@@ -499,8 +502,8 @@ Important Board Rules:
               >
                 <Layers className="w-4 h-4 shrink-0 text-blue-400 mb-2" />
                 <div>
-                  <div className="text-xs font-bold text-foreground">Only M.C.Q</div>
-                  <div className="text-[10px] text-muted-foreground">1-Mark Board Items</div>
+                  <div className="text-xs font-bold text-foreground">{activeFormats.mcq.title}</div>
+                  <div className="text-[10px] text-muted-foreground">{activeFormats.mcq.subtitle}</div>
                 </div>
               </button>
 
@@ -515,8 +518,8 @@ Important Board Rules:
               >
                 <GraduationCap className="w-4 h-4 shrink-0 text-purple-400 mb-2" />
                 <div>
-                  <div className="text-xs font-bold text-foreground">Long Q/A</div>
-                  <div className="text-[10px] text-muted-foreground">5 Marks / 3+2 Marks</div>
+                  <div className="text-xs font-bold text-foreground">{activeFormats.long.title}</div>
+                  <div className="text-[10px] text-muted-foreground">{activeFormats.long.subtitle}</div>
                 </div>
               </button>
 
@@ -531,10 +534,11 @@ Important Board Rules:
               >
                 <Sparkles className="w-4 h-4 shrink-0 text-amber-400 mb-2" />
                 <div>
-                  <div className="text-xs font-bold text-foreground">Complete Set</div>
-                  <div className="text-[10px] text-muted-foreground">MCQ + Short + Long</div>
+                  <div className="text-xs font-bold text-foreground">{activeFormats.both.title}</div>
+                  <div className="text-[10px] text-muted-foreground">{activeFormats.both.subtitle}</div>
                 </div>
               </button>
+            </div>
             </div>
           </div>
 
