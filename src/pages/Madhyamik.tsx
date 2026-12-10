@@ -539,7 +539,6 @@ Important Board Rules:
                 </div>
               </button>
             </div>
-            </div>
           </div>
 
           {/* Optional specific chapter name / instruction */}
