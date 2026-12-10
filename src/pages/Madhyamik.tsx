@@ -158,15 +158,15 @@ export default function Madhyamik() {
       const subjectName = activeSubObj ? `${activeSubObj.name} (${activeSubObj.hindiName})` : selectedSubject;
 
             // Smart prompt construction with Board Exam Precision (DIRECT Q&A ONLY, ZERO FLUFF)
-      let modeInstruction = "";
+            let modeInstruction = "";
       if (questionMode === "mcq") {
-        modeInstruction = "ONLY 10 HIGH-YIELD M.C.Q (1 Mark each): 4 Options (A, B, C, D) + Correct Answer + 1-Line Board Examiner Reason. Clean plain text only.";
+        modeInstruction = "MAXIMUM 5 HIGH-YIELD M.C.Q (1 Mark each): Top 5-year repeated questions. 4 Options (A, B, C, D) + Correct Answer + 1-Line Board Reason. Clean text only.";
       } else if (questionMode === "long") {
-        modeInstruction = "4-5 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Direct Headings, point-by-point Board-grade explanation. Clean text only.";
+        modeInstruction = "MAXIMUM 3 SURE-SHOT LONG QUESTIONS (5 Marks / 3+2 Marks): Direct Headings, easy-to-learn point-by-point answer. Clean text only.";
       } else if (questionMode === "both") {
-        modeInstruction = "Part 1: 5 Critical M.C.Qs (1 Mark) + Part 2: 4 High-Probability Short Questions (2/3 Marks) + Part 3: 2 Long Questions (5 Marks). Direct Q&A only.";
+        modeInstruction = "STRICTLY 5 QUESTIONS TOTAL: 2 MCQs (1M) + 2 Short Q/A (2/3M) + 1 Long Question (5M). Top high-yield board questions only.";
       } else {
-        modeInstruction = "8-10 Sure-Shot 2 & 3 Mark Questions: Direct Question and Direct Answer only with 2-3 crystal-clear points. Zero memory tricks, zero commentary.";
+        modeInstruction = "MAXIMUM 5 SURE-SHOT SHORT QUESTIONS (2 & 3 Marks): 2-3 simple bullet points with bold keywords for 30-second easy memorization. Zero filler.";
       }
 
       const userNote = customQuery.trim() ? `\nUser Special Request: "${customQuery.trim()}"` : "";
@@ -176,10 +176,11 @@ Uploaded Pages: ${uploadedFiles.length > 0 ? `${uploadedFiles.length} chapter pa
 Target Format: ${modeInstruction}${userNote}
 
 Important Board Rules:
-1. Filter out all non-essential filler; give ONLY questions with 80%+ probability in Madhyamik 2027.
-2. DIRECT Question and Answer only. ZERO memory tricks, zero greetings, zero filler.
-3. NEVER use LaTeX math symbols ($ or \frac or \circ or \text). Always write clean normal text (like 82½° or 82.5° or 82° 30' E).
-4. HANDWRITTEN TICKS & MARKINGS: If any topic/paragraph is ticked (✓), starred (*), or bracketed (e.g. topic 3), focus strictly on that marked scope. Extract ONLY high-yield 80%+ Madhyamik board questions from the marked portion and DROP unimportant filler.`;
+1. STRICT LIMIT: MAXIMUM 5 QUESTIONS ONLY. Do not waste student time with 10-15 questions. Give ONLY top questions with 80%+ probability in past 5 years WBBSE papers (2020-2025).
+2. EASY MEMORIZATION: Answers MUST be in 2-3 short, crisp bullet points with main scoring terms in **BOLD** so students can memorize effortlessly.
+3. DIRECT Q&A ONLY: Zero memory tricks, zero greetings, zero filler.
+4. NEVER use LaTeX math symbols ($ or \frac or \circ or \text). Always write clean normal text (like 82½° or 82.5° or 82° 30' E).
+5. HANDWRITTEN TICKS & MARKINGS: If any topic/paragraph is ticked (✓), starred (*), or bracketed (e.g. topic 3), focus strictly on that marked scope and drop unimportant background text.`;
       
       // Save to sessionStorage for Index.tsx to pick up
       sessionStorage.setItem("coreai_madhyamik_active", "true");
