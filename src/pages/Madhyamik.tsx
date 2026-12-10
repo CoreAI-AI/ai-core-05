@@ -5,6 +5,10 @@ import {
   Globe2, 
   Landmark, 
   Dna, 
+  Atom,
+  Calculator,
+  BookOpen,
+  PenTool,
   Upload, 
   Image as ImageIcon, 
   X, 
@@ -14,12 +18,13 @@ import {
   FileQuestion,
   Layers
 } from "lucide-react";
+
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 
 interface Subject {
-  id: "geography" | "history" | "lifescience";
+  id: "geography" | "history" | "lifescience" | "physicalscience" | "mathematics" | "hindi" | "english";
   name: string;
   hindiName: string;
   icon: any;
@@ -29,6 +34,51 @@ interface Subject {
   description: string;
   focusTopics: string;
 }
+
+  {
+    id: "physicalscience",
+    name: "Physical Science",
+    hindiName: "भौतिक विज्ञान",
+    icon: Atom,
+    color: "text-cyan-400",
+    borderColor: "border-cyan-500/30",
+    bgColor: "bg-cyan-500/10",
+    description: "Gas laws, light ray diagrams, current electricity, periodic table & chemical processes.",
+    focusTopics: "Charles/Boyle Laws • Ohm's Law • Convex Lens • Haber Process • Metallurgy"
+  },
+  {
+    id: "mathematics",
+    name: "Mathematics",
+    hindiName: "गणित",
+    icon: Calculator,
+    color: "text-rose-400",
+    borderColor: "border-rose-500/30",
+    bgColor: "bg-rose-500/10",
+    description: "Circle theorems, quadratic equations, cylinder/cone mensuration, trigonometry & stats.",
+    focusTopics: "Circle Theorems • Sridhar Acharya • Mensuration • Heights & Distances • Mean/Median"
+  },
+  {
+    id: "hindi",
+    name: "Hindi",
+    hindiName: "हिंदी",
+    icon: BookOpen,
+    color: "text-orange-400",
+    borderColor: "border-orange-500/30",
+    bgColor: "bg-orange-500/10",
+    description: "Board-favorite seen poetry/prose, character sketches, sandhi/samas grammar & essays.",
+    focusTopics: "Kabir/Surdas/Tulsidas • Sandhi & Samas • Character Sketches • Nibandh & Patra"
+  },
+  {
+    id: "english",
+    name: "English",
+    hindiName: "अंग्रेज़ी",
+    icon: PenTool,
+    color: "text-indigo-400",
+    borderColor: "border-indigo-500/30",
+    bgColor: "bg-indigo-500/10",
+    description: "Father's Help & Bapu extracts, top repeated phrasal verbs, voice/narration & notice/reports.",
+    focusTopics: "Father's Help/Bapu • Phrasal Verbs • Voice/Narration • Notice & Newspaper Reports"
+  }
 
 const SUBJECTS: Subject[] = [
   {
