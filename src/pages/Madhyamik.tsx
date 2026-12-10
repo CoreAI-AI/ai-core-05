@@ -35,6 +35,40 @@ interface Subject {
   focusTopics: string;
 }
 
+const SUBJECTS: Subject[] = [
+  {
+    id: "geography",
+    name: "Geography",
+    hindiName: "भूगोल",
+    icon: Globe2,
+    color: "text-blue-400",
+    borderColor: "border-blue-500/30",
+    bgColor: "bg-blue-500/10",
+    description: "River landforms, Indian climate, agriculture, industries & map markings.",
+    focusTopics: "Landforms • Weather & Climate • Indian Agriculture • Water Resources"
+  },
+  {
+    id: "history",
+    name: "History",
+    hindiName: "इतिहास",
+    icon: Landmark,
+    color: "text-amber-400",
+    borderColor: "border-amber-500/30",
+    bgColor: "bg-amber-500/10",
+    description: "19th century renaissance, peasant & tribal rebellions, national movement.",
+    focusTopics: "Bengal Renaissance • Santhal & Indigo Rebellions • 1857 Revolt • Press & Nationalism"
+  },
+  {
+    id: "lifescience",
+    name: "Life Science",
+    hindiName: "जीवन विज्ञान",
+    icon: Dna,
+    color: "text-emerald-400",
+    borderColor: "border-emerald-500/30",
+    bgColor: "bg-emerald-500/10",
+    description: "Plant hormones, cell division (mitosis/meiosis), genetics & biodiversity.",
+    focusTopics: "Hormones & Reflex Arc • Cell Division • Mendel's Genetics • Ecology"
+  },
   {
     id: "physicalscience",
     name: "Physical Science",
@@ -78,41 +112,6 @@ interface Subject {
     bgColor: "bg-indigo-500/10",
     description: "Father's Help & Bapu extracts, top repeated phrasal verbs, voice/narration & notice/reports.",
     focusTopics: "Father's Help/Bapu • Phrasal Verbs • Voice/Narration • Notice & Newspaper Reports"
-  }
-
-const SUBJECTS: Subject[] = [
-  {
-    id: "geography",
-    name: "Geography",
-    hindiName: "भूगोल",
-    icon: Globe2,
-    color: "text-blue-400",
-    borderColor: "border-blue-500/30",
-    bgColor: "bg-blue-500/10",
-    description: "River landforms, Indian climate, agriculture, industries & map markings.",
-    focusTopics: "Landforms • Weather & Climate • Indian Agriculture • Water Resources"
-  },
-  {
-    id: "history",
-    name: "History",
-    hindiName: "इतिहास",
-    icon: Landmark,
-    color: "text-amber-400",
-    borderColor: "border-amber-500/30",
-    bgColor: "bg-amber-500/10",
-    description: "19th century renaissance, peasant & tribal rebellions, national movement.",
-    focusTopics: "Bengal Renaissance • Santhal & Indigo Rebellions • 1857 Revolt • Press & Nationalism"
-  },
-  {
-    id: "lifescience",
-    name: "Life Science",
-    hindiName: "जीवन विज्ञान",
-    icon: Dna,
-    color: "text-emerald-400",
-    borderColor: "border-emerald-500/30",
-    bgColor: "bg-emerald-500/10",
-    description: "Plant hormones, cell division (mitosis/meiosis), genetics & biodiversity.",
-    focusTopics: "Hormones & Reflex Arc • Cell Division • Mendel's Genetics • Ecology"
   }
 ];
 
@@ -307,7 +306,7 @@ Important Board Rules:
               </label>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {SUBJECTS.map((sub) => {
                 const Icon = sub.icon;
                 const isSelected = selectedSubject === sub.id;
