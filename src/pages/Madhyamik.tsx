@@ -268,16 +268,19 @@ export default function Madhyamik() {
 
       const userNote = customQuery.trim() ? `\nUser Special Request: "${customQuery.trim()}"` : "";
 
+      const chapterTarget = customQuery.trim() ? customQuery.trim() : "Poore Syllabus Ke Top High-Yield Chapters";
       const finalStarterPrompt = `[📚 MADHYAMIK 2027 EXAM SPECIAL - ${subjectName.toUpperCase()}]
-Uploaded Pages: ${uploadedFiles.length > 0 ? `${uploadedFiles.length} chapter pages attached` : "Direct Chapter Query"}
+Mode: ${uploadedFiles.length > 0 ? `${uploadedFiles.length} Chapter Photos Attached` : `Direct Chapter Query: "${chapterTarget}"`}
+Syllabus: STRICT WBBSE West Bengal Board Class 10 Hindi Medium (Zero out-of-syllabus / Zero CBSE content).
 Target Format: ${modeInstruction}${userNote}
 
 Important Board Rules:
-1. STRICT LIMIT: MAXIMUM 5 QUESTIONS ONLY. Do not waste student time with 10-15 questions. Give ONLY top questions with 80%+ probability in past 5 years WBBSE papers (2020-2025).
-2. EASY MEMORIZATION: Answers MUST be in 2-3 short, crisp bullet points with main scoring terms in **BOLD** so students can memorize effortlessly.
-3. DIRECT Q&A ONLY: Zero memory tricks, zero greetings, zero filler.
-4. NEVER use LaTeX math symbols ($ or \frac or \circ or \text). Always write clean normal text (like 82½° or 82.5° or 82° 30' E).
-5. HANDWRITTEN TICKS & MARKINGS: If any topic/paragraph is ticked (✓), starred (*), or bracketed (e.g. topic 3), focus strictly on that marked scope and drop unimportant background text.`;
+1. STRICT LIMIT: MAXIMUM 5 QUESTIONS ONLY. Focus strictly on top questions with 80%+ probability from last 10 years of WBBSE Madhyamik papers (2015-2025).
+2. WBBSE HINDI MEDIUM APPROVED BOOKS: Questions must come strictly from WBBSE Class 10 textbooks. Do NOT ask out-of-syllabus or Class 11 questions.
+3. EASY MEMORIZATION: Answers MUST be in 2-3 short, crisp bullet points with main scoring terms in **BOLD** for instant 30-second memorization.
+4. DIRECT Q&A ONLY: Zero memory tricks, zero greetings, zero filler.
+5. NEVER use LaTeX math symbols ($ or \frac or \circ or \text). Always write clean normal text (like 82½° or 82.5° or 82° 30' E).
+6. HANDWRITTEN TICKS & MARKINGS: If photos are provided, prioritize ticked (✓), starred (*), or bracketed topics.`;
       
       // Save to sessionStorage for Index.tsx to pick up
       sessionStorage.setItem("coreai_madhyamik_active", "true");
@@ -565,10 +568,12 @@ Important Board Rules:
             >
               <Sparkles className="w-4 h-4" />
               {isProcessing
-                ? "Chapter Scan Ho Raha Hai..."
+                ? "Board Questions Generate Ho Rahe Hain..."
                 : uploadedFiles.length > 0
                 ? `${uploadedFiles.length} Photos Ke High-Yield Q/A Generate Karein`
-                : "Generate Sure-Shot Board Q/A"}
+                : customQuery.trim()
+                ? `"${customQuery.trim().slice(0, 22)}" Ke Sure-Shot Q/A Generate Karein`
+                : "⚡ Bina Photo Ke Sure-Shot Q/A Generate Karein"}
             </Button>
           </div>
 
