@@ -117,6 +117,51 @@ const SUBJECTS: Subject[] = [
 
 type QuestionMode = "qa" | "mcq" | "long" | "both";
 
+const SUBJECT_FORMATS: Record<Subject["id"], Record<QuestionMode, { title: string; subtitle: string }>> = {
+  geography: {
+    qa: { title: "Short Q/A", subtitle: "2 & 3 Marks Points" },
+    mcq: { title: "Only M.C.Q", subtitle: "1-Mark Board Items" },
+    long: { title: "5 Marks Long", subtitle: "Landforms & Crops" },
+    both: { title: "Full Set", subtitle: "MCQ + Short + Long" }
+  },
+  history: {
+    qa: { title: "2 Marks Q/A", subtitle: "Direct Causes & Events" },
+    mcq: { title: "Only M.C.Q", subtitle: "1-Mark Dates & Names" },
+    long: { title: "4 & 8 Marks", subtitle: "1857 Revolt / Vidroh" },
+    both: { title: "Full Set", subtitle: "MCQ + 2M + 4/8M" }
+  },
+  lifescience: {
+    qa: { title: "2 Marks Q/A", subtitle: "Hormones & Cell" },
+    mcq: { title: "Only M.C.Q", subtitle: "1-Mark Bio Terms" },
+    long: { title: "5 Marks Diagram", subtitle: "Eye / Neuron / Mendel" },
+    both: { title: "Full Set", subtitle: "MCQ + 2M + 5M Diagram" }
+  },
+  physicalscience: {
+    qa: { title: "Laws & Numericals", subtitle: "2 & 3 Marks (Ohm/Gas)" },
+    mcq: { title: "Group A/B MCQ", subtitle: "1-Mark Objective" },
+    long: { title: "Ray & Chemical", subtitle: "Lens / Haber Process" },
+    both: { title: "Full Set", subtitle: "Group A + B + C + D" }
+  },
+  mathematics: {
+    qa: { title: "Formula & Steps", subtitle: "2 & 3 Marks (Algebra)" },
+    mcq: { title: "Objective MCQ", subtitle: "1-Mark Concepts" },
+    long: { title: "Theorems & Volume", subtitle: "5-Mark Circle & Cone" },
+    both: { title: "Full Math Set", subtitle: "MCQ + Steps + Theorem" }
+  },
+  hindi: {
+    qa: { title: "Gadya & Padya", subtitle: "2-3 Marks (Bhavarth)" },
+    mcq: { title: "Vyakaran & MCQ", subtitle: "1-Mark Sandhi/Samas" },
+    long: { title: "Nibandh & Patra", subtitle: "5/8 Marks Essay & Letter" },
+    both: { title: "Full Hindi Set", subtitle: "Sahitya + Vyakaran" }
+  },
+  english: {
+    qa: { title: "Seen Extract Q/A", subtitle: "2 Marks (Father's Help)" },
+    mcq: { title: "Grammar & Phrasal", subtitle: "1-Mark Direct Items" },
+    long: { title: "Writing Skills", subtitle: "10-Mark Notice/Report" },
+    both: { title: "Full English Set", subtitle: "Seen + Grammar + Writing" }
+  }
+};
+
 export default function Madhyamik() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
