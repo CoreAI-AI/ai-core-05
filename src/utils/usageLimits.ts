@@ -90,7 +90,7 @@ export function canUseChat(): boolean {
 
   if (data.premium) return true;
 
-  return data.dailyChatsUsed < 20;
+  return data.dailyChatsUsed < 50;
 }
 
 // ✅ MODE LIMIT CHECK
