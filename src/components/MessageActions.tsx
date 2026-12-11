@@ -13,7 +13,8 @@ import {
   Flag,
   Pencil,
   Link2,
-  Sparkles
+  Sparkles,
+  Printer
 } from "lucide-react";
 import {
   DropdownMenu,
