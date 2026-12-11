@@ -686,7 +686,9 @@ const Index = () => {
      // Strict Image Check: Only triggers when user explicitly asks for drawing/art, NOT on normal study/notes queries
     const isExplicitImagePrompt = /\b(photo\s+banao|image\s+banao|tasveer\s+banao|picture\s+banao|chitra\s+banao|generate\s+image|create\s+image|draw\s+a\s+|draw\s+an\s+)\b/i.test(content);
     const hasNegativeWord = /\b(mat|nahi|dont|don't|no|answer|notes|question|padhai)\b/i.test(content);
-    const isImageRequest = !activeFeatureBot && !isMadhyamikChat && !hasNegativeWord && (currentActiveMode === 'photo' || isExplicitImagePrompt);
+    const isExplicitImagePrompt = /\b(photo\s+banao|image\s+banao|tasveer\s+banao|picture\s+banao|chitra\s+banao|generate\s+image|create\s+image)\b/i.test(content);
+const hasNegativeWord = /\b(mat|nahi|dont|don't|no|answer|notes|question|padhai)\b/i.test(content);
+const isImageRequest = !activeFeatureBot && !isMadhyamikChat && !hasNegativeWord && (currentActiveMode === 'photo' || isExplicitImagePrompt);
 
     if (isImageRequest && attachedFiles.length === 0) {
       setIsLoading(true);
