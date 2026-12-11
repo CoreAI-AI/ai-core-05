@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 export type LimitMode = 'chat' | 'study' | 'image' | 'code';
 
-export const DAILY_CHAT_LIMIT = 20;
+export const DAILY_CHAT_LIMIT = 50;
 export const PER_MODE_LIMIT = 5;
 export const AD_BONUS = 3;
 export const MONETAG_DIRECT_LINK = 'https://omg10.com/4/11114867';
