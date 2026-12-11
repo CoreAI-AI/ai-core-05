@@ -133,6 +133,121 @@ export const MessageActions = ({
     onRegenerate();
     setTimeout(() => setIsSpinning(false), 800);
   };
+    // 🖨️ 1-Click Printable Revision Sheet (A4 PDF / Zero-Ink Hardcopy)
+  const handlePrintRevisionSheet = () => {
+    try {
+      const title = currentQuestion ? currentQuestion.slice(0, 50) : "Madhyamik 2027 Revision Sheet";
+      
+      // Clean HTML conversion: preserve bold keywords & bullet points
+      const formattedBody = message
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/^[\*\-]\s+(.*)$/gm, '<li>$1</li>')
+        .replace(/\n\n/g, '<p></p>')
+        .replace(/\n/g, '<br/>');
+
+      const printHtml = `
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <title>${title} - CoreAI Revision Sheet</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm 15mm 15mm 15mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", "Mangal", sans-serif;
+      font-size: 11pt;
+      line-height: 1.5;
+      color: #111;
+      background: #fff;
+      margin: 0;
+      padding: 0;
+    }
+    .header { border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 14px; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 15pt; font-weight: 800; letter-spacing: -0.5px; }
+    .badge { font-size: 8.5pt; font-weight: 700; border: 1.5px solid #000; padding: 2px 8px; border-radius: 4px; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 9pt;
+      margin-top: 8px;
+      background: #fafafa;
+      padding: 6px 10px;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+    }
+    .meta-line b { color: #000; }
+    .tracker { display: flex; gap: 16px; font-size: 8.5pt; margin-top: 8px; font-weight: 600; }
+    .box { display: inline-block; width: 11px; height: 11px; border: 1.5px solid #000; vertical-align: middle; margin-right: 4px; }
+    .content { font-size: 10.5pt; margin-top: 10px; }
+    .content strong { color: #000; font-weight: 700; text-decoration: underline dotted #444; }
+    .content li { margin-bottom: 4px; }
+    .footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      border-top: 1px solid #bbb;
+      padding-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8pt;
+      color: #555;
+    }
+    @media print { body { margin: 0; } .footer { position: fixed; bottom: 0; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">⚡ CoreAI • Madhyamik 2027 Revision Sheet</div>
+      <div class="badge">A4 REVISION PRINT</div>
+    </div>
+    <div class="meta-grid">
+      <div><b>Topic:</b> ${title}</div>
+      <div><b>Date:</b> ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+      <div><b>Student Name:</b> ___________________________</div>
+      <div><b>Target:</b> 80%+ WBBSE Marks</div>
+    </div>
+    <div class="tracker">
+      <span><span class="box"></span> 1st Read</span>
+      <span><span class="box"></span> Active Recall (Keywords)</span>
+      <span><span class="box"></span> 100% Memorized</span>
+    </div>
+  </div>
+
+  <div class="content">
+    ${formattedBody}
+  </div>
+
+  <div class="footer">
+    <span>Printed from CoreAI • WBBSE Class 10 High-Yield Revision Sheet</span>
+    <span>₹0 Ink Waste • Screen-Free Offline Study</span>
+  </div>
+
+  <script>
+    window.onload = function() {
+      setTimeout(function() { window.print(); }, 250);
+    };
+  </script>
+</body>
+</html>`;
+
+      const printWindow = window.open('', '_blank');
+      if (printWindow) {
+        printWindow.document.open();
+        printWindow.document.write(printHtml);
+        printWindow.document.close();
+      } else {
+        toast.error("Please allow popups to open the print sheet");
+      }
+    } catch (err) {
+      toast.error("Print sheet generate karne mein dikkat aayi");
+    }
+  };
 
   useEffect(() => {
     const loadFeedback = async () => {
