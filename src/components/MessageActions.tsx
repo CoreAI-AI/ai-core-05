@@ -407,7 +407,7 @@ export const MessageActions = ({
           </>
         )}
       </button>
-      {/* Direct Share Chat Button (ChatGPT Style) */}
+            {/* Direct Share Chat Button (ChatGPT Style) */}
       {!isUser && (
         <button
           onClick={() => setShareChatOpen(true)}
@@ -418,7 +418,21 @@ export const MessageActions = ({
           <span className="hidden sm:inline">Share</span>
         </button>
       )}
-{/* Feedback Buttons */}
+
+      {/* 🖨️ 1-Click Printable Revision Sheet Button */}
+      {!isUser && (
+        <button
+          onClick={handlePrintRevisionSheet}
+          className="h-7 px-2 rounded-lg flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/70 active:scale-95 transition-all cursor-pointer select-none"
+          title="Print Revision Sheet (A4 PDF)"
+        >
+          <Printer className="h-3.5 w-3.5 text-indigo-500" />
+          <span className="hidden sm:inline">Print A4</span>
+        </button>
+      )}
+
+      {/* Feedback Buttons */}
+
       {!isUser && (
         <>
           <Button
@@ -501,13 +515,20 @@ export const MessageActions = ({
               </DropdownMenuItem>
             )}
       
-            {/* 3-Dot Menu: Card Option */}
+                        {/* 3-Dot Menu: Card Option */}
             <DropdownMenuItem onClick={() => setShareCardOpen(true)} className="gap-2.5 cursor-pointer rounded-xl text-xs sm:text-sm">
               <Sparkles className="h-4 w-4 text-primary" />
               Card
             </DropdownMenuItem>
 
+            {/* 3-Dot Menu: Print A4 Revision Sheet */}
+            <DropdownMenuItem onClick={handlePrintRevisionSheet} className="gap-2.5 cursor-pointer rounded-xl text-xs sm:text-sm">
+              <Printer className="h-4 w-4 text-indigo-500" />
+              Print Revision Sheet (A4 PDF)
+            </DropdownMenuItem>
+
             <DropdownMenuSeparator className="my-1" />
+            
             <DropdownMenuItem onClick={handleReport} className="gap-2.5 cursor-pointer rounded-xl text-xs sm:text-sm text-destructive focus:text-destructive">
               <Flag className="h-4 w-4" />
               Report message
