@@ -30,7 +30,7 @@ export const PLANS: Plan[] = [
     tagline: "Get started with the essentials",
     icon: Gift,
     features: [
-      "20 chats / day",
+      "50 chats / day",
       "Basic AI model",
       "Standard responses",
       "Community support",
