@@ -683,8 +683,11 @@ const Index = () => {
       }
     }
 
-       // ChatGPT-Style 8K Ultra-Realistic Image Generation (₹0, No Watermark, Flux-Realism Engine)
-    const isImageRequest = !activeFeatureBot && (currentActiveMode === 'photo' || /image|photo|tasveer|picture|draw|banao/i.test(content));
+     // Strict Image Check: Only triggers when user explicitly asks for drawing/art, NOT on normal study/notes queries
+    const isExplicitImagePrompt = /\b(photo\s+banao|image\s+banao|tasveer\s+banao|picture\s+banao|chitra\s+banao|generate\s+image|create\s+image|draw\s+a\s+|draw\s+an\s+)\b/i.test(content);
+    const hasNegativeWord = /\b(mat|nahi|dont|don't|no|answer|notes|question|padhai)\b/i.test(content);
+    const isImageRequest = !activeFeatureBot && !isMadhyamikChat && !hasNegativeWord && (currentActiveMode === 'photo' || isExplicitImagePrompt);
+
     if (isImageRequest && attachedFiles.length === 0) {
       setIsLoading(true);
       setIsAITyping(false);
@@ -797,7 +800,7 @@ const Index = () => {
       });
       if (!response.ok) {
                   if (response.status === 402) {
-          const isImg = !activeFeatureBot && (currentActiveMode === 'photo' || /image|photo|tasveer|picture|draw|banao/i.test(content));
+           const isImg = !activeFeatureBot && !isMadhyamikChat && !hasNegativeWord && (currentActiveMode === 'photo' || isExplicitImagePrompt);
           if (isImg) {
             const rawPrompt = content.replace(/^(image of|generate an image of|generate image of|create an image of|make an image of|draw|photo of|picture of|ek|ki|ka|banao|image banao|tasveer banao)\s*/i, '').trim() || content.trim();
             const enhancedPrompt = `${rawPrompt}, highly detailed, 8k resolution, ultra-realistic, photorealistic, cinematic lighting, shallow depth of field, sharp focus, masterpiece, professional photography, clean composition, no watermark, no text, no logo`;
