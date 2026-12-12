@@ -162,9 +162,9 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
 
       {/* Center Container: Minimalist ChatGPT Auth */}
       <main className="w-full max-w-[380px] mx-auto my-auto flex flex-col items-center">
-        <h1 className="text-2xl sm:text-[32px] font-medium text-white text-center mb-7 tracking-tight">
-          Log in or sign up
-        </h1>
+       <h1 className="text-2xl sm:text-[32px] font-medium text-white text-center mb-7 tracking-tight">
+          {isSignUp ? "Create your account" : "Log in to your account"}
+       </h1>
 
         <div className="w-full space-y-3">
           {/* Quick Demo Access Pill (Matching ChatGPT social pill design) */}
@@ -242,41 +242,55 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
               )}
             </div>
 
-                        {/* ChatGPT Style Dual Action Buttons (No Text Toggle) */}
-            <div className="space-y-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => handleAuth("login")}
-                disabled={Boolean(isLoading) || isDemoLoading}
-                className="w-full h-12 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {isLoading === "login" ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-black" />
-                    <span>Logging in...</span>
-                  </>
-                ) : (
-                  <span>Log in</span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleAuth("signup")}
-                disabled={Boolean(isLoading) || isDemoLoading}
-                className="w-full h-12 rounded-full border border-zinc-700 hover:border-zinc-500 bg-transparent hover:bg-zinc-900/60 text-white text-sm font-semibold active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {isLoading === "signup" ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />
-                    <span>Creating account...</span>
-                  </>
-                ) : (
-                  <span>Sign up</span>
-                )}
-              </button>
-            </div>
+           {/* ChatGPT Signature Pill Button */}
+            <button
+              type="submit"
+              disabled={isLoading || isDemoLoading}
+              className="w-full h-12 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2 mt-2 cursor-pointer"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-black" />
+                  <span>{isSignUp ? "Creating account..." : "Logging in..."}</span>
+                </>
+              ) : (
+                <span>{isSignUp ? "Sign up" : "Continue"}</span>
+              )}
+            </button>
           </form>
+
+          {/* Dynamic Switch: Don't have an account? Sign up */}
+          <div className="text-center pt-3 text-sm text-zinc-400">
+            {isSignUp ? (
+              <p>
+                Already have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSignUp(false);
+                    setErrors({});
+                  }}
+                  className="text-white hover:underline font-medium ml-1 cursor-pointer"
+                >
+                  Log in
+                </button>
+              </p>
+            ) : (
+              <p>
+                Don't have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSignUp(true);
+                    setErrors({});
+                  }}
+                  className="text-white hover:underline font-medium ml-1 cursor-pointer"
+                >
+                  Sign up
+                </button>
+              </p>
+            )}
+          </div>
         </div>
       </main>
 
