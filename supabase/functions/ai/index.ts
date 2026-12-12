@@ -380,9 +380,26 @@ ${DOST_RULES}`;
     
     const dynamicTemperature = isDeepTask ? 0.2 : 0.7;
 
-        const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    const rawGroqKeys = Deno.env.get("GROQ_API_KEY") || "";
-    const groqKeyPool = rawGroqKeys.split(",").map(k => k.trim()).filter(Boolean);
+       const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    
+    // ⚡ 10 Groq Keys Pool (Auto Failover across all keys in Secrets)
+    const groqKeyPool: string[] = [];
+    const directKey = Deno.env.get("GROQ_API_KEY");
+    if (directKey) {
+      directKey.split(",").forEach(k => {
+        const trimmed = k.trim();
+        if (trimmed && !groqKeyPool.includes(trimmed)) groqKeyPool.push(trimmed);
+      });
+    }
+    const backupKey = Deno.env.get("GROQ_API_KEY_BACKUP");
+    if (backupKey && !groqKeyPool.includes(backupKey.trim())) groqKeyPool.push(backupKey.trim());
+    
+    for (let i = 1; i <= 10; i++) {
+      const numberedKey = Deno.env.get(`GROQ_API_KEY_${i}`);
+      if (numberedKey && !groqKeyPool.includes(numberedKey.trim())) {
+        groqKeyPool.push(numberedKey.trim());
+      }
+    }
 
     const hasImages = allInputImages.length > 0;
     const isMadhyamikOrVision = hasImages || mode === 'madhyamik';
@@ -497,13 +514,39 @@ ${DOST_RULES}`;
       }
     }
 
+        // ⚡ Emergency ₹0 Text Stream: Agar sabhi Groq keys aur Gateway down ho, tab bhi answer aayega
+    if (!streamResponse || !streamResponse.ok) {
+      try {
+        const fallbackMessages = messagesArray.map(m => ({
+          role: m.role,
+          content: typeof m.content === 'string' 
+            ? m.content 
+            : (Array.isArray(m.content) ? m.content.filter((c: any) => c.type === 'text').map((c: any) => c.text).join('\n') : '')
+        }));
+        const pollStream = await fetch("https://text.pollinations.ai/openai/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "openai",
+            messages: fallbackMessages,
+            stream: true,
+          }),
+        });
+        if (pollStream.ok && pollStream.body) {
+          streamResponse = pollStream;
+        }
+      } catch (err) {
+        console.warn("Emergency text stream fallback failed:", err);
+      }
+    }
+
     if (!streamResponse || !streamResponse.ok) {
       return new Response(JSON.stringify({ error: "AI service temporarily busy. Please retry." }), {
         status: 503,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-
+    
     // Pass through SSE stream
     const reader = streamResponse.body?.getReader();
     const decoder = new TextDecoder();
