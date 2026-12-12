@@ -430,7 +430,7 @@ ${DOST_RULES}`;
 
     // Standard Text Chat via Groq Pool (Only if stream not already established)
     if (!streamResponse && groqKeyPool.length > 0 && !hasImages) {
-      const chosenModel = "llama-3.3-70b-versatile";
+      const chosenModel = "llama-3.1-8b-instant";
       const groqMessages = messagesArray.map(m => {
         if (Array.isArray(m.content)) {
           return {
