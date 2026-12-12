@@ -1,15 +1,12 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Zap, Loader2, Eye, EyeOff, Check } from "lucide-react";
-import { motion } from "framer-motion";
-import coreaiLogo from '@/assets/coreai-logo.png';
+import { Zap, Loader2, Eye, EyeOff, Check, User, Lock, LogIn, UserPlus, Sparkles } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import coreaiLogo from "@/assets/coreai-logo.png";
 
 const sb = supabase as any;
 
@@ -24,53 +21,14 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isDemoLoading, setIsDemoLoading] = useState(false);
-  const [authStage, setAuthStage] = useState<'idle' | 'loading' | 'success'>('idle');
-  const [demoStage, setDemoStage] = useState<'idle' | 'loading' | 'success'>('idle');
-  const [googleLoading, setGoogleLoading] = useState(false);
+  const [authStage, setAuthStage] = useState<"idle" | "loading" | "success">("idle");
+  const [demoStage, setDemoStage] = useState<"idle" | "loading" | "success">("idle");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
 
-  const handleGoogleSignIn = async () => {
-    try {
-      setGoogleLoading(true);
-      const redirectUrl = `${window.location.origin}/`;
-
-      const isInIframe = (() => {
-        try {
-          return window.self !== window.top;
-        } catch {
-          return true;
-        }
-      })();
-
-      if (isInIframe) {
-        const result = await lovable.auth.signInWithOAuth("google", {
-          redirect_uri: redirectUrl,
-        });
-        if (result.error) {
-          toast.error(result.error.message || "Google sign in failed");
-          setGoogleLoading(false);
-        }
-      } else {
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: redirectUrl,
-          },
-        });
-        if (error) {
-          toast.error(error.message || "Google sign in failed");
-          setGoogleLoading(false);
-        }
-      }
-    } catch (error: any) {
-      toast.error(error?.message || "Google sign in failed");
-      setGoogleLoading(false);
-    }
-  };
-
   useEffect(() => {
-    const rememberedUser = localStorage.getItem('rememberedUsername') || localStorage.getItem('rememberedEmail');
+    const rememberedUser =
+      localStorage.getItem("rememberedUsername") || localStorage.getItem("rememberedEmail");
     if (rememberedUser) {
       setUsername(rememberedUser);
       setRememberMe(true);
@@ -81,14 +39,14 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
     const newErrors: typeof errors = {};
     const cleanUser = username.trim();
     if (!cleanUser) {
-      newErrors.username = "Username is required";
+      newErrors.username = "Username ya Email zaroori hai";
     } else if (cleanUser.length < 3) {
-      newErrors.username = "Username must be at least 3 characters";
+      newErrors.username = "Kam se kam 3 characters hone chahiye";
     }
     if (!password) {
-      newErrors.password = "Password is required";
+      newErrors.password = "Password zaroori hai";
     } else if (password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters";
+      newErrors.password = "Password kam se kam 6 characters ka hona chahiye";
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -99,27 +57,33 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
     if (!validate()) return;
 
     setIsLoading(true);
-    setAuthStage('loading');
+    setAuthStage("loading");
 
     try {
       const cleanUser = username.trim().toLowerCase();
-      // Agar user ne real email likha ho toh wahi use karega, warna auto @coreai.app username banayega
-      const authEmail = cleanUser.includes('@') 
-        ? cleanUser 
-        : `${cleanUser.replace(/[^a-z0-9_.-]/g, '')}@coreai.app`;
+      // Agar user ne real email likha ho toh wahi use karega, warna auto @coreai.app username map hoga
+      const authEmail = cleanUser.includes("@")
+        ? cleanUser
+        : `${cleanUser.replace(/[^a-z0-9_.-]/g, "")}@coreai.app`;
 
       if (isSignUp) {
+        // Naya Account banana
         const { data, error } = await supabase.auth.signUp({
           email: authEmail,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/` }
+          options: { emailRedirectTo: `${window.location.origin}/` },
         });
 
-        if (error) throw error;
+        if (error) {
+          if (error.message.includes("User already registered") || error.message.includes("already exists")) {
+            throw new Error("Yeh username pehle se registered hai! Kripya 'Sign In' tab chunein.");
+          }
+          throw error;
+        }
 
         if (data.user) {
           try {
-            await sb.from('profiles').upsert({
+            await sb.from("profiles").upsert({
               user_id: data.user.id,
               display_name: username.trim(),
               email: authEmail,
@@ -130,37 +94,49 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
           localStorage.setItem("coreai_intro_source", "signup");
 
           if (data.session) {
-            setAuthStage('success');
-            toast.success("Account created! Welcome to CoreAI 🎉");
+            setAuthStage("success");
+            toast.success("Account ban gaya! Welcome to CoreAI 🎉");
             setTimeout(() => onAuthSuccess(), 500);
           } else {
-            toast.success("Account created! Please sign in with your password.");
-            setIsSignUp(false);
+            // Auto login attempt for seamless sign up
+            const { error: loginErr } = await supabase.auth.signInWithPassword({
+              email: authEmail,
+              password,
+            });
+            if (!loginErr) {
+              setAuthStage("success");
+              toast.success("Account ban gaya! Welcome to CoreAI 🎉");
+              setTimeout(() => onAuthSuccess(), 500);
+            } else {
+              toast.success("Account ban gaya! Kripya 'Sign In' tab mein password daal kar login karein.");
+              setIsSignUp(false);
+            }
           }
         }
       } else {
+        // Purane Account me Login karna
         const { data, error } = await supabase.auth.signInWithPassword({
           email: authEmail,
           password,
         });
 
         if (error) {
-          if (error.message.includes('Invalid login') || error.message.includes('Email not confirmed')) {
-            throw new Error("Invalid username or password. Please try again or use Demo Account.");
+          if (error.message.includes("Invalid login") || error.message.includes("Email not confirmed")) {
+            throw new Error("Invalid username ya password! Agar naya account hai toh upar 'Sign Up' tab dabayein.");
           }
           throw error;
         }
 
         if (rememberMe) {
-          localStorage.setItem('rememberedUsername', username.trim());
+          localStorage.setItem("rememberedUsername", username.trim());
         } else {
-          localStorage.removeItem('rememberedUsername');
+          localStorage.removeItem("rememberedUsername");
         }
 
         localStorage.removeItem("coreai_intro_seen");
         localStorage.setItem("coreai_intro_source", "login");
 
-        setAuthStage('success');
+        setAuthStage("success");
         toast.success("Welcome back! 👋");
         setTimeout(() => onAuthSuccess(), 500);
       }
@@ -168,17 +144,17 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
       toast.error(error.message || "Authentication failed");
     } finally {
       setIsLoading(false);
-      setTimeout(() => setAuthStage('idle'), 1500);
+      setTimeout(() => setAuthStage("idle"), 1500);
     }
   };
 
   const handleDemoLogin = async () => {
     setIsDemoLoading(true);
-    setDemoStage('loading');
+    setDemoStage("loading");
     try {
-      const { data, error } = await supabase.functions.invoke('create-demo-user');
+      const { data, error } = await supabase.functions.invoke("create-demo-user");
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Failed to create demo account');
+      if (!data?.success) throw new Error(data?.error || "Failed to create demo account");
 
       const { email: demoEmail, password: demoPassword } = data.credentials;
       const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -188,186 +164,250 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
 
       if (signInError) throw signInError;
 
-      setDemoStage('success');
-      toast.success("Demo account ready! Explore CoreAI 🚀");
+      setDemoStage("success");
+      toast.success("Demo account ready! Welcome to CoreAI 🚀");
       setTimeout(() => onAuthSuccess(), 500);
     } catch (error: any) {
-      toast.error(error.message || "Demo setup failed. Please try again.");
-      setDemoStage('idle');
+      toast.error(error.message || "Demo login failed. Kripya dobara try karein.");
+      setDemoStage("idle");
     } finally {
       setIsDemoLoading(false);
-      setTimeout(() => setDemoStage('idle'), 1500);
+      setTimeout(() => setDemoStage("idle"), 1500);
     }
   };
 
   const anyLoading = isLoading || isDemoLoading;
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background p-4">
-      <motion.div 
-        className="w-full max-w-md space-y-6"
-        initial={{ opacity: 0, y: 30, scale: 0.95 }}
+    <div className="relative min-h-screen w-full bg-slate-950 text-slate-100 flex items-center justify-center p-4 overflow-hidden select-none">
+      {/* Ambient Radial Glow (Claude & ChatGPT Style) */}
+      <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-[520px] w-[640px] rounded-full bg-primary/20 blur-[130px]" />
+      <div className="pointer-events-none absolute -bottom-40 right-1/4 h-[420px] w-[420px] rounded-full bg-indigo-500/10 blur-[120px]" />
+
+      <motion.div
+        className="relative z-10 w-full max-w-md"
+        initial={{ opacity: 0, y: 24, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
+        transition={{ duration: 0.45, ease: "easeOut" }}
       >
-        <div className="text-center space-y-2">
-          <img 
-            src={coreaiLogo} 
-            alt="CoreAI" 
-            className="w-20 h-20 rounded-full shadow-lg mx-auto mb-4 ring-4 ring-primary/20"
-          />
-          <h1 className="text-3xl font-bold gradient-text">CoreAI</h1>
-          <p className="text-muted-foreground">Intelligent Assistant</p>
+        {/* Top Branding */}
+        <div className="text-center mb-6">
+          <div className="inline-flex items-center justify-center p-1.5 rounded-2xl bg-gradient-to-tr from-primary/40 to-indigo-500/20 border border-white/10 shadow-lg shadow-primary/10 mb-3">
+            <img
+              src={coreaiLogo}
+              alt="CoreAI"
+              className="w-14 h-14 rounded-xl object-cover"
+            />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center justify-center gap-1.5">
+            CoreAI <Sparkles className="w-4 h-4 text-primary" />
+          </h1>
+          <p className="text-xs text-slate-400 mt-1">
+            {isSignUp ? "Create a free account in 5 seconds" : "Sign in to access your chats"}
+          </p>
         </div>
 
-        <Card className="border-border/50 shadow-xl">
-          <CardHeader className="text-center pb-4">
-            <CardTitle className="text-xl">{isSignUp ? "Create Account" : "Welcome Back"}</CardTitle>
-            <CardDescription>
-              {isSignUp ? "Join CoreAI with your username" : "Sign in to continue"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <form onSubmit={handleAuth} className="space-y-3">
-              <div>
-                <Input
-                  type="text"
-                  placeholder="Username (e.g. prem10)"
-                  value={username}
-                  onChange={(e) => { setUsername(e.target.value); setErrors(p => ({ ...p, username: undefined })); }}
-                  className={`h-11 rounded-xl ${errors.username ? 'border-destructive' : ''}`}
-                  disabled={anyLoading}
-                />
-                {errors.username && <p className="text-xs text-destructive mt-1">{errors.username}</p>}
-              </div>
-              <div className="relative">
-                <Input
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Password"
-                  value={password}
-                  onChange={(e) => { setPassword(e.target.value); setErrors(p => ({ ...p, password: undefined })); }}
-                  className={`h-11 rounded-xl pr-10 ${errors.password ? 'border-destructive' : ''}`}
-                  disabled={anyLoading}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-0 text-muted-foreground"
-                  onClick={() => setShowPassword(!showPassword)}
-                  tabIndex={-1}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </Button>
-                {errors.password && <p className="text-xs text-destructive mt-1">{errors.password}</p>}
-              </div>
-              {!isSignUp && (
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="rememberMe"
-                    checked={rememberMe}
-                    onCheckedChange={(checked) => setRememberMe(checked === true)}
-                    className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                  />
-                  <Label
-                    htmlFor="rememberMe"
-                    className="text-sm text-muted-foreground cursor-pointer select-none"
-                  >
-                    Remember me
-                  </Label>
-                </div>
-              )}
-
-              {/* 3-Stage Animated Submit Button */}
-              <button
-                type="submit"
-                disabled={anyLoading || authStage === 'loading'}
-                className={`w-full h-11 rounded-xl font-medium shadow-md transition-all duration-200 flex items-center justify-center gap-2 active:scale-95 ${
-                  authStage === 'loading'
-                    ? 'bg-amber-500 text-white cursor-wait scale-[0.98]'
-                    : authStage === 'success'
-                    ? 'bg-emerald-500 text-white cursor-default'
-                    : 'gradient-bg text-white hover:opacity-95'
-                }`}
-              >
-                {authStage === 'loading' && (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> {isSignUp ? "Creating Account..." : "Signing In..."}</>
-                )}
-                {authStage === 'success' && (
-                  <><Check className="w-4 h-4 stroke-[2.5]" /> {isSignUp ? "Account Ready! ✓" : "Welcome Back! ✓"}</>
-                )}
-                {authStage === 'idle' && (
-                  isSignUp ? "Create Account" : "Sign In"
-                )}
-              </button>
-            </form>
-
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">or</span>
-              </div>
-            </div>
-
-            {/* CoreAI-branded sign-in button */}
-            <Button
-              variant="outline"
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={anyLoading || googleLoading}
-              className="w-full h-11 rounded-xl border-[hsl(var(--google-button-border))] bg-[hsl(var(--google-button-background))] px-3 text-sm font-medium text-[hsl(var(--google-button-foreground))] shadow-none gap-[10px] hover:brightness-95"
-            >
-              {googleLoading ? (
-                <><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /> Connecting Google...</>
-              ) : (
-                <>
-                  <svg className="!h-[18px] !w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
-                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
-                    <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
-                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
-                  </svg>
-                  <span>Continue with Google</span>
-                </>
-              )}
-            </Button>
-
-            {/* 3-Stage Animated Demo Button */}
+        {/* Glassmorphism Card */}
+        <div className="bg-slate-900/80 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-black/80 space-y-5">
+          {/* Prominent Sign In / Sign Up Switcher Tabs */}
+          <div className="grid grid-cols-2 p-1 bg-slate-950/80 rounded-2xl border border-white/10 relative">
             <button
               type="button"
-              onClick={handleDemoLogin}
-              disabled={anyLoading}
-              className={`w-full h-11 rounded-xl font-medium border transition-all duration-200 flex items-center justify-center gap-2 text-sm active:scale-95 ${
-                demoStage === 'loading'
-                  ? 'bg-amber-500 text-white border-amber-500 cursor-wait scale-[0.98]'
-                  : demoStage === 'success'
-                  ? 'bg-emerald-500 text-white border-emerald-500 cursor-default'
-                  : 'border-primary/30 hover:bg-primary/5 text-foreground'
+              onClick={() => {
+                setIsSignUp(false);
+                setErrors({});
+              }}
+              className={`relative z-10 py-2.5 text-xs sm:text-sm font-semibold rounded-xl transition-colors duration-200 flex items-center justify-center gap-2 ${
+                !isSignUp ? "text-white" : "text-slate-400 hover:text-slate-200"
               }`}
             >
-              {demoStage === 'loading' && (
-                <><Loader2 className="w-4 h-4 animate-spin" /> Setting up demo...</>
-              )}
-              {demoStage === 'success' && (
-                <><Check className="w-4 h-4 stroke-[2.5]" /> Demo Ready! ✓</>
-              )}
-              {demoStage === 'idle' && (
-                <><Zap className="w-4 h-4 text-primary" /> Try Demo Account (Instant)</>
+              <LogIn className="w-4 h-4" />
+              Sign In
+              {!isSignUp && (
+                <motion.div
+                  layoutId="auth-pill"
+                  className="absolute inset-0 bg-primary rounded-xl -z-10 shadow-md"
+                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                />
               )}
             </button>
 
-            <Button
-              variant="link"
-              onClick={() => { setIsSignUp(!isSignUp); setErrors({}); }}
-              className="w-full text-sm text-muted-foreground hover:text-primary"
-              disabled={anyLoading}
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignUp(true);
+                setErrors({});
+              }}
+              className={`relative z-10 py-2.5 text-xs sm:text-sm font-semibold rounded-xl transition-colors duration-200 flex items-center justify-center gap-2 ${
+                isSignUp ? "text-white" : "text-slate-400 hover:text-slate-200"
+              }`}
             >
-              {isSignUp ? "Already have an account? Sign in" : "Don't have an account? Sign up"}
-            </Button>
-          </CardContent>
-        </Card>
+              <UserPlus className="w-4 h-4" />
+              Sign Up
+              {isSignUp && (
+                <motion.div
+                  layoutId="auth-pill"
+                  className="absolute inset-0 bg-primary rounded-xl -z-10 shadow-md"
+                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                />
+              )}
+            </button>
+          </div>
+
+          <form onSubmit={handleAuth} className="space-y-3.5">
+            {/* Username Field */}
+            <div>
+              <Label className="text-xs font-medium text-slate-300 mb-1.5 block">
+                {isSignUp ? "Choose Username" : "Username or Email"}
+              </Label>
+              <div className="relative">
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Input
+                  type="text"
+                  placeholder={isSignUp ? "e.g. prem10" : "Username or your email"}
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    setErrors((p) => ({ ...p, username: undefined }));
+                  }}
+                  className={`h-11 pl-10 rounded-xl bg-slate-950/70 border-white/10 text-white placeholder:text-slate-500 focus-visible:ring-primary focus-visible:border-primary ${
+                    errors.username ? "border-destructive ring-1 ring-destructive" : ""
+                  }`}
+                  disabled={anyLoading}
+                  autoComplete="username"
+                />
+              </div>
+              {errors.username && (
+                <p className="text-xs text-destructive mt-1.5 pl-1">{errors.username}</p>
+              )}
+            </div>
+
+            {/* Password Field */}
+            <div>
+              <Label className="text-xs font-medium text-slate-300 mb-1.5 block">
+                Password
+              </Label>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setErrors((p) => ({ ...p, password: undefined }));
+                  }}
+                  className={`h-11 pl-10 pr-10 rounded-xl bg-slate-950/70 border-white/10 text-white placeholder:text-slate-500 focus-visible:ring-primary focus-visible:border-primary ${
+                    errors.password ? "border-destructive ring-1 ring-destructive" : ""
+                  }`}
+                  disabled={anyLoading}
+                  autoComplete={isSignUp ? "new-password" : "current-password"}
+                />
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors"
+                  onClick={() => setShowPassword(!showPassword)}
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="text-xs text-destructive mt-1.5 pl-1">{errors.password}</p>
+              )}
+            </div>
+
+            {/* Remember Me */}
+            {!isSignUp && (
+              <div className="flex items-center space-x-2 pt-0.5">
+                <Checkbox
+                  id="rememberMe"
+                  checked={rememberMe}
+                  onCheckedChange={(checked) => setRememberMe(checked === true)}
+                  className="border-white/20 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                />
+                <Label
+                  htmlFor="rememberMe"
+                  className="text-xs text-slate-400 cursor-pointer select-none hover:text-slate-300"
+                >
+                  Remember my username
+                </Label>
+              </div>
+            )}
+
+            {/* Action Submit Button */}
+            <button
+              type="submit"
+              disabled={anyLoading || authStage === "loading"}
+              className={`w-full h-11 rounded-xl font-semibold text-sm shadow-lg transition-all duration-200 flex items-center justify-center gap-2 active:scale-95 cursor-pointer mt-1 ${
+                authStage === "loading"
+                  ? "bg-amber-500 text-white cursor-wait scale-[0.98]"
+                  : authStage === "success"
+                  ? "bg-emerald-500 text-white"
+                  : "bg-primary hover:bg-primary/90 text-white shadow-primary/25"
+              }`}
+            >
+              {authStage === "loading" && (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  {isSignUp ? "Creating account..." : "Signing in..."}
+                </>
+              )}
+              {authStage === "success" && (
+                <>
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  {isSignUp ? "Account Ready! ✓" : "Welcome Back! ✓"}
+                </>
+              )}
+              {authStage === "idle" && (
+                <>{isSignUp ? "Create Free Account" : "Sign In to CoreAI"}</>
+              )}
+            </button>
+          </form>
+
+          {/* Divider */}
+          <div className="relative py-1">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-white/10" />
+            </div>
+            <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
+              <span className="bg-slate-900 px-3 text-slate-500 font-medium">or</span>
+            </div>
+          </div>
+
+          {/* 1-Tap Demo Access Button */}
+          <button
+            type="button"
+            onClick={handleDemoLogin}
+            disabled={anyLoading}
+            className={`w-full h-11 rounded-xl font-medium text-xs sm:text-sm border transition-all duration-200 flex items-center justify-center gap-2 active:scale-95 cursor-pointer ${
+              demoStage === "loading"
+                ? "bg-amber-500/10 border-amber-500/40 text-amber-300"
+                : demoStage === "success"
+                ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-300"
+                : "bg-slate-950/50 border-white/10 hover:border-primary/40 text-slate-300 hover:text-white"
+            }`}
+          >
+            {demoStage === "loading" && (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+                Setting up instant demo...
+              </>
+            )}
+            {demoStage === "success" && (
+              <>
+                <Check className="w-4 h-4 stroke-[2.5] text-emerald-400" />
+                Demo Account Ready! ✓
+              </>
+            )}
+            {demoStage === "idle" && (
+              <>
+                <Zap className="w-4 h-4 text-primary" />
+                Try Instant Demo (No Registration)
+              </>
+            )}
+          </button>
+        </div>
       </motion.div>
     </div>
   );
