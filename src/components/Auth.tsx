@@ -16,7 +16,7 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const [isSignUp, setIsSignUp] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState<"login" | "signup" | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const [isDemoLoading, setIsDemoLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
@@ -47,16 +47,18 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
     return Object.keys(newErrors).length === 0;
   };
 
-    const handleAuth = async (mode: "login" | "signup") => {
+ const handleAuth = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!validate()) return;
 
-    setIsLoading(mode);
+    setIsLoading(true);
 
     try {
       const cleanUser = username.trim().toLowerCase();
-      const authEmail = `${cleanUser.replace(/[^a-z0-9_.-]/g, "")}@coreai.app`;
+      const authEmail = `${cleanUser.replace(/[^a-z0-9_.-]/g, "")}@coreaii.vercel.app`;
 
-      if (mode === "signup") {
+      if (isSignUp) {
+
 
         const { data, error } = await supabase.auth.signUp({
           email: authEmail,
