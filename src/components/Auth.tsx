@@ -16,7 +16,7 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const [isSignUp, setIsSignUp] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState<"login" | "signup" | null>(null);
   const [isDemoLoading, setIsDemoLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
@@ -47,19 +47,17 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
+    const handleAuth = async (mode: "login" | "signup") => {
     if (!validate()) return;
 
-    setIsLoading(true);
+    setIsLoading(mode);
 
     try {
       const cleanUser = username.trim().toLowerCase();
-      const authEmail = cleanUser.includes("@")
-        ? cleanUser
-        : `${cleanUser.replace(/[^a-z0-9_.-]/g, "")}@coreai.app`;
+      const authEmail = `${cleanUser.replace(/[^a-z0-9_.-]/g, "")}@coreai.app`;
 
-      if (isSignUp) {
+      if (mode === "signup") {
+
         const { data, error } = await supabase.auth.signUp({
           email: authEmail,
           password,
@@ -163,7 +161,7 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
       {/* Center Container: Minimalist ChatGPT Auth */}
       <main className="w-full max-w-[380px] mx-auto my-auto flex flex-col items-center">
         <h1 className="text-2xl sm:text-[32px] font-medium text-white text-center mb-7 tracking-tight">
-          {isSignUp ? "Create your account" : "Log in or sign up"}
+          Log in or sign up
         </h1>
 
         <div className="w-full space-y-3">
@@ -242,55 +240,41 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
               )}
             </div>
 
-            {/* ChatGPT Signature Solid White Pill Button */}
-            <button
-              type="submit"
-              disabled={isLoading || isDemoLoading}
-              className="w-full h-12 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2 mt-2"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin text-black" />
-                  <span>Please wait...</span>
-                </>
-              ) : (
-                <span>Continue</span>
-              )}
-            </button>
-          </form>
+                        {/* ChatGPT Style Dual Action Buttons (No Text Toggle) */}
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => handleAuth("login")}
+                disabled={Boolean(isLoading) || isDemoLoading}
+                className="w-full h-12 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isLoading === "login" ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-black" />
+                    <span>Logging in...</span>
+                  </>
+                ) : (
+                  <span>Log in</span>
+                )}
+              </button>
 
-          {/* Toggle between Log in and Sign up */}
-          <div className="text-center pt-3 text-sm text-zinc-400">
-            {isSignUp ? (
-              <p>
-                Already have an account?{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSignUp(false);
-                    setErrors({});
-                  }}
-                  className="text-white hover:underline font-medium ml-1"
-                >
-                  Log in
-                </button>
-              </p>
-            ) : (
-              <p>
-                Don't have an account?{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSignUp(true);
-                    setErrors({});
-                  }}
-                  className="text-white hover:underline font-medium ml-1"
-                >
-                  Sign up
-                </button>
-              </p>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={() => handleAuth("signup")}
+                disabled={Boolean(isLoading) || isDemoLoading}
+                className="w-full h-12 rounded-full border border-zinc-700 hover:border-zinc-500 bg-transparent hover:bg-zinc-900/60 text-white text-sm font-semibold active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isLoading === "signup" ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />
+                    <span>Creating account...</span>
+                  </>
+                ) : (
+                  <span>Sign up</span>
+                )}
+              </button>
+            </div>
+          </form>
         </div>
       </main>
 
