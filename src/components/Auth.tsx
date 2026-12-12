@@ -19,9 +19,8 @@ interface AuthProps {
 
 export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const [isSignUp, setIsSignUp] = useState(false);
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isDemoLoading, setIsDemoLoading] = useState(false);
@@ -75,20 +74,26 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   };
 
   useEffect(() => {
-    const rememberedEmail = localStorage.getItem('rememberedEmail');
-    if (rememberedEmail) {
-      setEmail(rememberedEmail);
+    const rememberedUser = localStorage.getItem('rememberedUsername') || localStorage.getItem('rememberedEmail');
+    if (rememberedUser) {
+      setUsername(rememberedUser);
       setRememberMe(true);
     }
   }, []);
 
   const validate = () => {
-    const newErrors: typeof errors = {};
-    if (!email.trim()) newErrors.email = "Email is required";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) newErrors.email = "Invalid email format";
-    if (!password) newErrors.password = "Password is required";
-    else if (password.length < 6) newErrors.password = "Password must be at least 6 characters";
-    if (isSignUp && !displayName.trim()) newErrors.name = "Name is required";
+    const newErrors: Record<string, string> = {};
+    const cleanUser = username.trim();
+    if (!cleanUser) {
+      newErrors.username = "Username is required";
+    } else if (cleanUser.length < 3) {
+      newErrors.username = "Username must be at least 3 characters";
+    }
+    if (!password) {
+      newErrors.password = "Password is required";
+    } else if (password.length < 6) {
+      newErrors.password = "Password must be at least 6 characters";
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -96,6 +101,44 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
+    // Handle Auth function ke andar:
+  const cleanUser = username.trim().toLowerCase();
+  // Agar user ne @ likha hai toh purana email use karega, warna auto @coreai.app map hoga
+  const authEmail = cleanUser.includes('@') 
+    ? cleanUser 
+    : `${cleanUser.replace(/[^a-z0-9_.-]/g, '')}@coreai.app`;
+
+  if (isSignUp) {
+    const { data, error } = await supabase.auth.signUp({
+      email: authEmail,
+      password,
+      options: { emailRedirectTo: `${window.location.origin}/` }
+    });
+    if (error) throw error;
+    if (data.user) {
+      try {
+        await sb.from('profiles').upsert({
+          user_id: data.user.id,
+          display_name: username.trim(),
+          email: authEmail,
+        });
+      } catch {}
+      // ... baki same
+    }
+  } else {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: authEmail,
+      password,
+    });
+    if (error) throw error;
+    if (rememberMe) {
+      localStorage.setItem('rememberedUsername', username.trim());
+    } else {
+      localStorage.removeItem('rememberedUsername');
+    }
+    // ... baki same
+  }
+
 
     setIsLoading(true);
     setAuthStage('loading');
@@ -223,17 +266,18 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
           <CardContent className="space-y-4">
             <form onSubmit={handleAuth} className="space-y-3">
               {isSignUp && (
-                <div>
-                  <Input
-                    type="text"
-                    placeholder="Display Name"
-                    value={displayName}
-                    onChange={(e) => { setDisplayName(e.target.value); setErrors(p => ({ ...p, name: undefined })); }}
-                    className={`h-11 rounded-xl ${errors.name ? 'border-destructive' : ''}`}
-                    disabled={anyLoading}
-                  />
-                  {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
-                </div>
+                // OLD (Email & Display Name fields) hata kar sirf ek clean Username input:
+<div>
+  <Input
+    type="text"
+    placeholder="Username (e.g. prem10)"
+    value={username}
+    onChange={(e) => { setUsername(e.target.value); setErrors(p => ({ ...p, username: undefined })); }}
+    className={`h-11 rounded-xl ${errors.username ? 'border-destructive' : ''}`}
+    disabled={anyLoading}
+  />
+  {errors.username && <p className="text-xs text-destructive mt-1">{errors.username}</p>}
+</div>
               )}
               <div>
                 <Input
