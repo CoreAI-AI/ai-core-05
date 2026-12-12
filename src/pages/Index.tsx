@@ -798,8 +798,8 @@ const Index = () => {
           conversationHistory
         })
       });
-      if (!response.ok) {
-                  if (response.status === 402) {
+            if (!response.ok) {
+        if (response.status === 402 || response.status === 503) {
            const isImg = !activeFeatureBot && !isMadhyamikChat && !hasNegativeWord && (currentActiveMode === 'photo' || isExplicitImagePrompt);
           if (isImg) {
             const rawPrompt = content.replace(/^(image of|generate an image of|generate image of|create an image of|make an image of|draw|photo of|picture of|ek|ki|ka|banao|image banao|tasveer banao)\s*/i, '').trim() || content.trim();
@@ -812,6 +812,20 @@ const Index = () => {
               [{ url: pollinationsUrl, type: 'image/png', name: 'generated-image.png' }]
             );
           } else {
+            // ⚡ Zero-Cost Direct Text AI: Agar backend par koi bhi issue ho, direct instant answer aayega
+            try {
+              const res = await fetch(`https://text.pollinations.ai/${encodeURIComponent(content)}?model=openai`);
+              if (res.ok) {
+                const text = await res.text();
+                if (text && text.trim().length > 0) {
+                  await updateMessage(aiMessage.id, text.trim());
+                  setIsLoading(false);
+                  setIsAITyping(false);
+                  setIsGeneratingImage(false);
+                  return;
+                }
+              }
+            } catch (_) {}
             await updateMessage(aiMessage.id, "AI service temporarily busy. Please retry in a moment.");
           }
           setIsLoading(false);
