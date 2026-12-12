@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Zap, Loader2, Eye, EyeOff, Check, User, Lock, LogIn, UserPlus, Sparkles } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Loader2, Eye, EyeOff, Check, Zap } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import coreaiLogo from "@/assets/coreai-logo.png";
 
 const sb = supabase as any;
@@ -18,20 +16,17 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const [isSignUp, setIsSignUp] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isDemoLoading, setIsDemoLoading] = useState(false);
-  const [authStage, setAuthStage] = useState<"idle" | "loading" | "success">("idle");
-  const [demoStage, setDemoStage] = useState<"idle" | "loading" | "success">("idle");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
+  const [policyModal, setPolicyModal] = useState<"terms" | "privacy" | null>(null);
 
   useEffect(() => {
     const rememberedUser =
       localStorage.getItem("rememberedUsername") || localStorage.getItem("rememberedEmail");
     if (rememberedUser) {
       setUsername(rememberedUser);
-      setRememberMe(true);
     }
   }, []);
 
@@ -39,14 +34,14 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
     const newErrors: typeof errors = {};
     const cleanUser = username.trim();
     if (!cleanUser) {
-      newErrors.username = "Username ya Email zaroori hai";
+      newErrors.username = "Please enter your username or email";
     } else if (cleanUser.length < 3) {
-      newErrors.username = "Kam se kam 3 characters hone chahiye";
+      newErrors.username = "Must be at least 3 characters";
     }
     if (!password) {
-      newErrors.password = "Password zaroori hai";
+      newErrors.password = "Please enter your password";
     } else if (password.length < 6) {
-      newErrors.password = "Password kam se kam 6 characters ka hona chahiye";
+      newErrors.password = "Password must be at least 6 characters";
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -57,17 +52,14 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
     if (!validate()) return;
 
     setIsLoading(true);
-    setAuthStage("loading");
 
     try {
       const cleanUser = username.trim().toLowerCase();
-      // Agar user ne real email likha ho toh wahi use karega, warna auto @coreai.app username map hoga
       const authEmail = cleanUser.includes("@")
         ? cleanUser
         : `${cleanUser.replace(/[^a-z0-9_.-]/g, "")}@coreai.app`;
 
       if (isSignUp) {
-        // Naya Account banana
         const { data, error } = await supabase.auth.signUp({
           email: authEmail,
           password,
@@ -75,8 +67,8 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
         });
 
         if (error) {
-          if (error.message.includes("User already registered") || error.message.includes("already exists")) {
-            throw new Error("Yeh username pehle se registered hai! Kripya 'Sign In' tab chunein.");
+          if (error.message.includes("already registered") || error.message.includes("already exists")) {
+            throw new Error("This account already exists. Please switch to Log in.");
           }
           throw error;
         }
@@ -93,64 +85,49 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
           localStorage.removeItem("coreai_intro_seen");
           localStorage.setItem("coreai_intro_source", "signup");
 
-          if (data.session) {
-            setAuthStage("success");
-            toast.success("Account ban gaya! Welcome to CoreAI 🎉");
-            setTimeout(() => onAuthSuccess(), 500);
+          // Try immediate sign in
+          const { error: signInErr } = await supabase.auth.signInWithPassword({
+            email: authEmail,
+            password,
+          });
+
+          if (!signInErr) {
+            toast.success("Account created! Welcome to CoreAI 🎉");
+            setTimeout(() => onAuthSuccess(), 400);
           } else {
-            // Auto login attempt for seamless sign up
-            const { error: loginErr } = await supabase.auth.signInWithPassword({
-              email: authEmail,
-              password,
-            });
-            if (!loginErr) {
-              setAuthStage("success");
-              toast.success("Account ban gaya! Welcome to CoreAI 🎉");
-              setTimeout(() => onAuthSuccess(), 500);
-            } else {
-              toast.success("Account ban gaya! Kripya 'Sign In' tab mein password daal kar login karein.");
-              setIsSignUp(false);
-            }
+            toast.success("Account created! Please click Continue to log in.");
+            setIsSignUp(false);
           }
         }
       } else {
-        // Purane Account me Login karna
-        const { data, error } = await supabase.auth.signInWithPassword({
+        const { error } = await supabase.auth.signInWithPassword({
           email: authEmail,
           password,
         });
 
         if (error) {
           if (error.message.includes("Invalid login") || error.message.includes("Email not confirmed")) {
-            throw new Error("Invalid username ya password! Agar naya account hai toh upar 'Sign Up' tab dabayein.");
+            throw new Error("Incorrect username or password. If you don't have an account, click 'Sign up' below.");
           }
           throw error;
         }
 
-        if (rememberMe) {
-          localStorage.setItem("rememberedUsername", username.trim());
-        } else {
-          localStorage.removeItem("rememberedUsername");
-        }
-
+        localStorage.setItem("rememberedUsername", username.trim());
         localStorage.removeItem("coreai_intro_seen");
         localStorage.setItem("coreai_intro_source", "login");
 
-        setAuthStage("success");
         toast.success("Welcome back! 👋");
-        setTimeout(() => onAuthSuccess(), 500);
+        setTimeout(() => onAuthSuccess(), 400);
       }
     } catch (error: any) {
       toast.error(error.message || "Authentication failed");
     } finally {
       setIsLoading(false);
-      setTimeout(() => setAuthStage("idle"), 1500);
     }
   };
 
   const handleDemoLogin = async () => {
     setIsDemoLoading(true);
-    setDemoStage("loading");
     try {
       const { data, error } = await supabase.functions.invoke("create-demo-user");
       if (error) throw error;
@@ -164,251 +141,210 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
 
       if (signInError) throw signInError;
 
-      setDemoStage("success");
-      toast.success("Demo account ready! Welcome to CoreAI 🚀");
-      setTimeout(() => onAuthSuccess(), 500);
+      toast.success("Demo ready! Welcome to CoreAI 🚀");
+      setTimeout(() => onAuthSuccess(), 400);
     } catch (error: any) {
-      toast.error(error.message || "Demo login failed. Kripya dobara try karein.");
-      setDemoStage("idle");
+      toast.error(error.message || "Demo login failed");
     } finally {
       setIsDemoLoading(false);
-      setTimeout(() => setDemoStage("idle"), 1500);
     }
   };
 
-  const anyLoading = isLoading || isDemoLoading;
-
   return (
-    <div className="relative min-h-screen w-full bg-slate-950 text-slate-100 flex items-center justify-center p-4 overflow-hidden select-none">
-      {/* Ambient Radial Glow (Claude & ChatGPT Style) */}
-      <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-[520px] w-[640px] rounded-full bg-primary/20 blur-[130px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-1/4 h-[420px] w-[420px] rounded-full bg-indigo-500/10 blur-[120px]" />
-
-      <motion.div
-        className="relative z-10 w-full max-w-md"
-        initial={{ opacity: 0, y: 24, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.45, ease: "easeOut" }}
-      >
-        {/* Top Branding */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center p-1.5 rounded-2xl bg-gradient-to-tr from-primary/40 to-indigo-500/20 border border-white/10 shadow-lg shadow-primary/10 mb-3">
-            <img
-              src={coreaiLogo}
-              alt="CoreAI"
-              className="w-14 h-14 rounded-xl object-cover"
-            />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center justify-center gap-1.5">
-            CoreAI <Sparkles className="w-4 h-4 text-primary" />
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            {isSignUp ? "Create a free account in 5 seconds" : "Sign in to access your chats"}
-          </p>
+    <div className="min-h-screen w-full bg-black text-white flex flex-col justify-between p-6 sm:p-8 select-none font-sans">
+      {/* Top Left: CoreAI Logo / Wordmark (ChatGPT Style) */}
+      <header className="w-full flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <img src={coreaiLogo} alt="CoreAI" className="w-7 h-7 rounded-full object-cover" />
+          <span className="text-xl font-semibold tracking-tight text-white">CoreAI</span>
         </div>
+      </header>
 
-        {/* Glassmorphism Card */}
-        <div className="bg-slate-900/80 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-black/80 space-y-5">
-          {/* Prominent Sign In / Sign Up Switcher Tabs */}
-          <div className="grid grid-cols-2 p-1 bg-slate-950/80 rounded-2xl border border-white/10 relative">
-            <button
-              type="button"
-              onClick={() => {
-                setIsSignUp(false);
-                setErrors({});
-              }}
-              className={`relative z-10 py-2.5 text-xs sm:text-sm font-semibold rounded-xl transition-colors duration-200 flex items-center justify-center gap-2 ${
-                !isSignUp ? "text-white" : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <LogIn className="w-4 h-4" />
-              Sign In
-              {!isSignUp && (
-                <motion.div
-                  layoutId="auth-pill"
-                  className="absolute inset-0 bg-primary rounded-xl -z-10 shadow-md"
-                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                />
-              )}
-            </button>
+      {/* Center Container: Minimalist ChatGPT Auth */}
+      <main className="w-full max-w-[380px] mx-auto my-auto flex flex-col items-center">
+        <h1 className="text-2xl sm:text-[32px] font-medium text-white text-center mb-7 tracking-tight">
+          {isSignUp ? "Create your account" : "Log in or sign up"}
+        </h1>
 
-            <button
-              type="button"
-              onClick={() => {
-                setIsSignUp(true);
-                setErrors({});
-              }}
-              className={`relative z-10 py-2.5 text-xs sm:text-sm font-semibold rounded-xl transition-colors duration-200 flex items-center justify-center gap-2 ${
-                isSignUp ? "text-white" : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <UserPlus className="w-4 h-4" />
-              Sign Up
-              {isSignUp && (
-                <motion.div
-                  layoutId="auth-pill"
-                  className="absolute inset-0 bg-primary rounded-xl -z-10 shadow-md"
-                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                />
-              )}
-            </button>
+        <div className="w-full space-y-3">
+          {/* Quick Demo Access Pill (Matching ChatGPT social pill design) */}
+          <button
+            type="button"
+            onClick={handleDemoLogin}
+            disabled={isDemoLoading || isLoading}
+            className="w-full h-12 rounded-full border border-zinc-700/80 hover:border-zinc-500 bg-transparent hover:bg-zinc-900/60 text-white text-sm font-medium flex items-center justify-center gap-2.5 transition-all duration-200 active:scale-[0.98]"
+          >
+            {isDemoLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />
+            ) : (
+              <Zap className="w-4 h-4 text-amber-400 fill-amber-400" />
+            )}
+            <span>Continue as Guest Demo</span>
+          </button>
+
+          {/* OR Divider */}
+          <div className="relative my-6 text-center">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-zinc-800" />
+            </div>
+            <span className="relative bg-black px-3 text-[11px] font-semibold text-zinc-500 tracking-wider">
+              OR
+            </span>
           </div>
 
-          <form onSubmit={handleAuth} className="space-y-3.5">
-            {/* Username Field */}
+          {/* Main Credentials Form */}
+          <form onSubmit={handleAuth} className="space-y-3">
             <div>
-              <Label className="text-xs font-medium text-slate-300 mb-1.5 block">
-                {isSignUp ? "Choose Username" : "Username or Email"}
-              </Label>
-              <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <Input
-                  type="text"
-                  placeholder={isSignUp ? "e.g. prem10" : "Username or your email"}
-                  value={username}
-                  onChange={(e) => {
-                    setUsername(e.target.value);
-                    setErrors((p) => ({ ...p, username: undefined }));
-                  }}
-                  className={`h-11 pl-10 rounded-xl bg-slate-950/70 border-white/10 text-white placeholder:text-slate-500 focus-visible:ring-primary focus-visible:border-primary ${
-                    errors.username ? "border-destructive ring-1 ring-destructive" : ""
-                  }`}
-                  disabled={anyLoading}
-                  autoComplete="username"
-                />
-              </div>
+              <Input
+                type="text"
+                placeholder="Username or email address"
+                value={username}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  setErrors((p) => ({ ...p, username: undefined }));
+                }}
+                className={`h-12 px-5 rounded-full border border-zinc-700 bg-transparent text-white placeholder:text-zinc-500 focus-visible:ring-1 focus-visible:ring-white focus-visible:border-white text-sm transition-all ${
+                  errors.username ? "border-red-500" : ""
+                }`}
+                disabled={isLoading || isDemoLoading}
+                autoComplete="username"
+              />
               {errors.username && (
-                <p className="text-xs text-destructive mt-1.5 pl-1">{errors.username}</p>
+                <p className="text-xs text-red-400 mt-1.5 px-4">{errors.username}</p>
               )}
             </div>
 
-            {/* Password Field */}
-            <div>
-              <Label className="text-xs font-medium text-slate-300 mb-1.5 block">
-                Password
-              </Label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <Input
-                  type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    setErrors((p) => ({ ...p, password: undefined }));
-                  }}
-                  className={`h-11 pl-10 pr-10 rounded-xl bg-slate-950/70 border-white/10 text-white placeholder:text-slate-500 focus-visible:ring-primary focus-visible:border-primary ${
-                    errors.password ? "border-destructive ring-1 ring-destructive" : ""
-                  }`}
-                  disabled={anyLoading}
-                  autoComplete={isSignUp ? "new-password" : "current-password"}
-                />
-                <button
-                  type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors"
-                  onClick={() => setShowPassword(!showPassword)}
-                  tabIndex={-1}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
+            <div className="relative">
+              <Input
+                type={showPassword ? "text" : "password"}
+                placeholder="Password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setErrors((p) => ({ ...p, password: undefined }));
+                }}
+                className={`h-12 px-5 pr-12 rounded-full border border-zinc-700 bg-transparent text-white placeholder:text-zinc-500 focus-visible:ring-1 focus-visible:ring-white focus-visible:border-white text-sm transition-all ${
+                  errors.password ? "border-red-500" : ""
+                }`}
+                disabled={isLoading || isDemoLoading}
+                autoComplete={isSignUp ? "new-password" : "current-password"}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
+                tabIndex={-1}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
               {errors.password && (
-                <p className="text-xs text-destructive mt-1.5 pl-1">{errors.password}</p>
+                <p className="text-xs text-red-400 mt-1.5 px-4">{errors.password}</p>
               )}
             </div>
 
-            {/* Remember Me */}
-            {!isSignUp && (
-              <div className="flex items-center space-x-2 pt-0.5">
-                <Checkbox
-                  id="rememberMe"
-                  checked={rememberMe}
-                  onCheckedChange={(checked) => setRememberMe(checked === true)}
-                  className="border-white/20 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                />
-                <Label
-                  htmlFor="rememberMe"
-                  className="text-xs text-slate-400 cursor-pointer select-none hover:text-slate-300"
-                >
-                  Remember my username
-                </Label>
-              </div>
-            )}
-
-            {/* Action Submit Button */}
+            {/* ChatGPT Signature Solid White Pill Button */}
             <button
               type="submit"
-              disabled={anyLoading || authStage === "loading"}
-              className={`w-full h-11 rounded-xl font-semibold text-sm shadow-lg transition-all duration-200 flex items-center justify-center gap-2 active:scale-95 cursor-pointer mt-1 ${
-                authStage === "loading"
-                  ? "bg-amber-500 text-white cursor-wait scale-[0.98]"
-                  : authStage === "success"
-                  ? "bg-emerald-500 text-white"
-                  : "bg-primary hover:bg-primary/90 text-white shadow-primary/25"
-              }`}
+              disabled={isLoading || isDemoLoading}
+              className="w-full h-12 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2 mt-2"
             >
-              {authStage === "loading" && (
+              {isLoading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  {isSignUp ? "Creating account..." : "Signing in..."}
+                  <Loader2 className="w-4 h-4 animate-spin text-black" />
+                  <span>Please wait...</span>
                 </>
-              )}
-              {authStage === "success" && (
-                <>
-                  <Check className="w-4 h-4 stroke-[2.5]" />
-                  {isSignUp ? "Account Ready! ✓" : "Welcome Back! ✓"}
-                </>
-              )}
-              {authStage === "idle" && (
-                <>{isSignUp ? "Create Free Account" : "Sign In to CoreAI"}</>
+              ) : (
+                <span>Continue</span>
               )}
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="relative py-1">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/10" />
-            </div>
-            <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
-              <span className="bg-slate-900 px-3 text-slate-500 font-medium">or</span>
-            </div>
+          {/* Toggle between Log in and Sign up */}
+          <div className="text-center pt-3 text-sm text-zinc-400">
+            {isSignUp ? (
+              <p>
+                Already have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSignUp(false);
+                    setErrors({});
+                  }}
+                  className="text-white hover:underline font-medium ml-1"
+                >
+                  Log in
+                </button>
+              </p>
+            ) : (
+              <p>
+                Don't have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSignUp(true);
+                    setErrors({});
+                  }}
+                  className="text-white hover:underline font-medium ml-1"
+                >
+                  Sign up
+                </button>
+              </p>
+            )}
           </div>
-
-          {/* 1-Tap Demo Access Button */}
-          <button
-            type="button"
-            onClick={handleDemoLogin}
-            disabled={anyLoading}
-            className={`w-full h-11 rounded-xl font-medium text-xs sm:text-sm border transition-all duration-200 flex items-center justify-center gap-2 active:scale-95 cursor-pointer ${
-              demoStage === "loading"
-                ? "bg-amber-500/10 border-amber-500/40 text-amber-300"
-                : demoStage === "success"
-                ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-300"
-                : "bg-slate-950/50 border-white/10 hover:border-primary/40 text-slate-300 hover:text-white"
-            }`}
-          >
-            {demoStage === "loading" && (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
-                Setting up instant demo...
-              </>
-            )}
-            {demoStage === "success" && (
-              <>
-                <Check className="w-4 h-4 stroke-[2.5] text-emerald-400" />
-                Demo Account Ready! ✓
-              </>
-            )}
-            {demoStage === "idle" && (
-              <>
-                <Zap className="w-4 h-4 text-primary" />
-                Try Instant Demo (No Registration)
-              </>
-            )}
-          </button>
         </div>
-      </motion.div>
+      </main>
+
+      {/* Bottom: Terms of use & Privacy policy (Exact ChatGPT Style) */}
+      <footer className="w-full text-center text-xs text-zinc-500 py-2 flex items-center justify-center gap-3">
+        <button
+          onClick={() => setPolicyModal("terms")}
+          className="hover:text-zinc-300 hover:underline transition-colors"
+        >
+          Terms of use
+        </button>
+        <span className="text-zinc-700">|</span>
+        <button
+          onClick={() => setPolicyModal("privacy")}
+          className="hover:text-zinc-300 hover:underline transition-colors"
+        >
+          Privacy policy
+        </button>
+      </footer>
+
+      {/* Terms of Use Modal */}
+      <Dialog open={policyModal === "terms"} onOpenChange={() => setPolicyModal(null)}>
+        <DialogContent className="bg-zinc-950 border-zinc-800 text-white max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold text-white">Terms of Use</DialogTitle>
+            <DialogDescription className="text-zinc-400 text-xs">
+              Last updated: 2026 • CoreAI Platform
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-xs text-zinc-300 max-h-[60vh] overflow-y-auto pr-2">
+            <p>1. <strong>Acceptance:</strong> By using CoreAI, you agree to these terms. CoreAI is completely free to use for personal and educational purposes.</p>
+            <p>2. <strong>Usage Policy:</strong> Users must not use CoreAI to generate harmful, illegal, or deceptive content.</p>
+            <p>3. <strong>Educational Content:</strong> Study materials and examination guidance are generated for revision and self-learning purposes.</p>
+            <p>4. <strong>Availability:</strong> While we strive for 100% uptime, AI services may occasionally experience high traffic or maintenance.</p>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Privacy Policy Modal */}
+      <Dialog open={policyModal === "privacy"} onOpenChange={() => setPolicyModal(null)}>
+        <DialogContent className="bg-zinc-950 border-zinc-800 text-white max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold text-white">Privacy Policy</DialogTitle>
+            <DialogDescription className="text-zinc-400 text-xs">
+              Last updated: 2026 • CoreAI Platform
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-xs text-zinc-300 max-h-[60vh] overflow-y-auto pr-2">
+            <p>1. <strong>Data Privacy:</strong> Your conversations and uploaded images are processed securely and your chat history is saved locally on your device.</p>
+            <p>2. <strong>Account Security:</strong> Your password is encrypted. We do not share or sell your personal information to third parties.</p>
+            <p>3. <strong>Zero Tracking:</strong> CoreAI does not use intrusive tracking cookies or commercial ad networks.</p>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
