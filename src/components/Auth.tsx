@@ -28,15 +28,13 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const [demoStage, setDemoStage] = useState<'idle' | 'loading' | 'success'>('idle');
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string }>({});
+  const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
 
-// src/components/Auth.tsx
   const handleGoogleSignIn = async () => {
     try {
       setGoogleLoading(true);
       const redirectUrl = `${window.location.origin}/`;
 
-      // Check if running inside preview iframe or live on Vercel
       const isInIframe = (() => {
         try {
           return window.self !== window.top;
@@ -46,7 +44,6 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
       })();
 
       if (isInIframe) {
-        // Lovable preview ke liye popup OAuth flow
         const result = await lovable.auth.signInWithOAuth("google", {
           redirect_uri: redirectUrl,
         });
@@ -55,7 +52,6 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
           setGoogleLoading(false);
         }
       } else {
-        // Live Vercel website par direct CoreAI Google OAuth flow
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
           options: {
@@ -82,7 +78,7 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   }, []);
 
   const validate = () => {
-    const newErrors: Record<string, string> = {};
+    const newErrors: typeof errors = {};
     const cleanUser = username.trim();
     if (!cleanUser) {
       newErrors.username = "Username is required";
@@ -101,52 +97,20 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
-    // Handle Auth function ke andar:
-  const cleanUser = username.trim().toLowerCase();
-  // Agar user ne @ likha hai toh purana email use karega, warna auto @coreai.app map hoga
-  const authEmail = cleanUser.includes('@') 
-    ? cleanUser 
-    : `${cleanUser.replace(/[^a-z0-9_.-]/g, '')}@coreai.app`;
-
-  if (isSignUp) {
-    const { data, error } = await supabase.auth.signUp({
-      email: authEmail,
-      password,
-      options: { emailRedirectTo: `${window.location.origin}/` }
-    });
-    if (error) throw error;
-    if (data.user) {
-      try {
-        await sb.from('profiles').upsert({
-          user_id: data.user.id,
-          display_name: username.trim(),
-          email: authEmail,
-        });
-      } catch {}
-      // ... baki same
-    }
-  } else {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: authEmail,
-      password,
-    });
-    if (error) throw error;
-    if (rememberMe) {
-      localStorage.setItem('rememberedUsername', username.trim());
-    } else {
-      localStorage.removeItem('rememberedUsername');
-    }
-    // ... baki same
-  }
-
 
     setIsLoading(true);
     setAuthStage('loading');
 
     try {
+      const cleanUser = username.trim().toLowerCase();
+      // Agar user ne real email likha ho toh wahi use karega, warna auto @coreai.app username banayega
+      const authEmail = cleanUser.includes('@') 
+        ? cleanUser 
+        : `${cleanUser.replace(/[^a-z0-9_.-]/g, '')}@coreai.app`;
+
       if (isSignUp) {
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: authEmail,
           password,
           options: { emailRedirectTo: `${window.location.origin}/` }
         });
@@ -157,8 +121,8 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
           try {
             await sb.from('profiles').upsert({
               user_id: data.user.id,
-              display_name: displayName.trim() || email.split('@')[0],
-              email: email.trim(),
+              display_name: username.trim(),
+              email: authEmail,
             });
           } catch {}
 
@@ -176,21 +140,21 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: authEmail,
           password,
         });
 
         if (error) {
           if (error.message.includes('Invalid login') || error.message.includes('Email not confirmed')) {
-            throw new Error("Invalid credentials or email unconfirmed. Please verify or try Demo Account.");
+            throw new Error("Invalid username or password. Please try again or use Demo Account.");
           }
           throw error;
         }
 
         if (rememberMe) {
-          localStorage.setItem('rememberedEmail', email.trim());
+          localStorage.setItem('rememberedUsername', username.trim());
         } else {
-          localStorage.removeItem('rememberedEmail');
+          localStorage.removeItem('rememberedUsername');
         }
 
         localStorage.removeItem("coreai_intro_seen");
@@ -260,35 +224,21 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
           <CardHeader className="text-center pb-4">
             <CardTitle className="text-xl">{isSignUp ? "Create Account" : "Welcome Back"}</CardTitle>
             <CardDescription>
-              {isSignUp ? "Join CoreAI to start your journey" : "Sign in to continue"}
+              {isSignUp ? "Join CoreAI with your username" : "Sign in to continue"}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <form onSubmit={handleAuth} className="space-y-3">
-              {isSignUp && (
-                // OLD (Email & Display Name fields) hata kar sirf ek clean Username input:
-<div>
-  <Input
-    type="text"
-    placeholder="Username (e.g. prem10)"
-    value={username}
-    onChange={(e) => { setUsername(e.target.value); setErrors(p => ({ ...p, username: undefined })); }}
-    className={`h-11 rounded-xl ${errors.username ? 'border-destructive' : ''}`}
-    disabled={anyLoading}
-  />
-  {errors.username && <p className="text-xs text-destructive mt-1">{errors.username}</p>}
-</div>
-              )}
               <div>
                 <Input
-                  type="email"
-                  placeholder="Email"
-                  value={email}
-                  onChange={(e) => { setEmail(e.target.value); setErrors(p => ({ ...p, email: undefined })); }}
-                  className={`h-11 rounded-xl ${errors.email ? 'border-destructive' : ''}`}
+                  type="text"
+                  placeholder="Username (e.g. prem10)"
+                  value={username}
+                  onChange={(e) => { setUsername(e.target.value); setErrors(p => ({ ...p, username: undefined })); }}
+                  className={`h-11 rounded-xl ${errors.username ? 'border-destructive' : ''}`}
                   disabled={anyLoading}
                 />
-                {errors.email && <p className="text-xs text-destructive mt-1">{errors.email}</p>}
+                {errors.username && <p className="text-xs text-destructive mt-1">{errors.username}</p>}
               </div>
               <div className="relative">
                 <Input
