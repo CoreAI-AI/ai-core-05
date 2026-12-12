@@ -33,8 +33,8 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
   const validate = () => {
     const newErrors: typeof errors = {};
     const cleanUser = username.trim();
-    if (!cleanUser) {
-      newErrors.username = "Please enter your username or email";
+        if (!cleanUser) {
+      newErrors.username = "Please enter your username";
     } else if (cleanUser.length < 3) {
       newErrors.username = "Must be at least 3 characters";
     }
@@ -197,7 +197,7 @@ export const Auth = ({ onAuthSuccess }: AuthProps) => {
             <div>
               <Input
                 type="text"
-                placeholder="Username or email address"
+                placeholder="Username"
                 value={username}
                 onChange={(e) => {
                   setUsername(e.target.value);
