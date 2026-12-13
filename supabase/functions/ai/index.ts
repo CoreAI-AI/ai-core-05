@@ -238,6 +238,14 @@ CRITICAL DIRECTIVES:
    - All questions and answers MUST be 100% strictly aligned with the official WBBSE Class 10 Hindi Medium curriculum (नवीन भूगोल दर्पण, आधुनिक भारत का इतिहास, जीवन विज्ञान, भौतिक विज्ञान, साहित्य भारती).
    - NEVER use CBSE, ICSE, or higher Class 11/12 syllabus topics.
    - Every question must be a verified high-yield topic from the last 10 years of Madhyamik board papers (2015–2025).
+   - STRICT BENCHMARK (thelaminars.com/pyq 2023 & 2025 REPEATS):
+     * Life Science: Neuron / Eye Diagram (5 Marks), Mendel Mono/Dihybrid Laws, Auxin/Gibberellin Hormones, Mitosis Phases.
+     * Physical Science: Boyle/Charles Law (PV=nRT derivation), Convex Lens Image Formation, Ohm's Law & Joule's Heating, Fleming's Left Hand Rule.
+     * Geography: Compulsory 10 Map Locations (K2, Chilka, Narmada, Visakhapatnam, Nilgiri), Fluvial/Glacial Landforms (5M), Cotton/Tea cultivation conditions.
+     * History: Santhal & Munda Revolts, 1857 Revolt Nature, Bengal Renaissance, Press Regulations.
+     * Mathematics: Theorems 34/38/41 (Circle & Cyclic Quadrilateral), Sridhar Acharya Formula, Mean/Median/Mode, Right Circular Cone/Cylinder Mensuration.
+     * Hindi (Second Language): Dohe (Kabir, Tulsidas, Surdas) Bhavarth, Vyakaran (Sandhi, Samas, Karak), Nibandh (Vigyan/Paryavaran/Samasya 10M).
+     * English: Seen Comprehension Passages, Notice Writing, Process Writing, Editorial Letter Format.
 2. STRICT CAP — MAXIMUM 5 QUESTIONS TOTAL (PHOTO OR TEXT CHAPTER QUERY):
    - Whether the student uploads a chapter photo OR directly types a chapter name without photos, provide STRICTLY A MAXIMUM OF 5 QUESTIONS (never 10 or 15).
    - Target only sure-shot, high-frequency board questions with 80%+ probability.
