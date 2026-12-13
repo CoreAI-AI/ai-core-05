@@ -20,7 +20,8 @@ import {
   Utensils,
  TrendingUp,
   PiggyBank,
-  Globe
+  Globe,
+  Square
 } from "lucide-react";
 import { toast } from "sonner";
 import { Camera as CapCamera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -50,6 +51,8 @@ interface ChatInputProps {
   thinkModeActive?: boolean;
   onToggleThinkMode?: () => void;
   hasAttachments?: boolean;
+  isGenerating?: boolean;
+  onStop?: () => void;
 }
 
 const availableModes: { id: ModeType; label: string; icon: any; color: string }[] = [
@@ -421,25 +424,36 @@ export const ChatInput = memo(({
               )}
             </Button>
 
-            <Button
-              type="button"
-              onClick={() => handleSubmit()}
-              disabled={(!message.trim() && !hasAttachments) || disabled}
-              className={`h-9 w-9 rounded-full p-0 transition-all duration-200 flex items-center justify-center shrink-0 shadow-xs ${
-                disabled
-                  ? "bg-muted/50 text-muted-foreground/30 cursor-wait scale-95"
-                  : (message.trim() || hasAttachments)
-                  ? "bg-foreground text-background hover:opacity-95 hover:scale-105 active:scale-90 shadow-md cursor-pointer"
-                  : "bg-muted/50 text-muted-foreground/30 cursor-not-allowed"
-              }`}
-              title="Send message"
-            >
-              {disabled ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ArrowUp className="h-5 w-5 stroke-[2.5] transition-transform duration-150 active:translate-y-0.5" />
-              )}
-            </Button>
+           {isGenerating && onStop ? (
+              <Button
+                type="button"
+                onClick={onStop}
+                className="h-9 w-9 rounded-full p-0 bg-foreground text-background hover:opacity-90 flex items-center justify-center shrink-0 shadow-md cursor-pointer active:scale-95 transition-all"
+                title="Stop generating"
+              >
+                <Square className="h-3.5 w-3.5 fill-current" />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={() => handleSubmit()}
+                disabled={(!message.trim() && !hasAttachments) || disabled}
+                className={`h-9 w-9 rounded-full p-0 transition-all duration-200 flex items-center justify-center shrink-0 shadow-xs ${
+                  disabled
+                    ? "bg-muted/50 text-muted-foreground/30 cursor-wait scale-95"
+                    : (message.trim() || hasAttachments)
+                    ? "bg-foreground text-background hover:opacity-95 hover:scale-105 active:scale-90 shadow-md cursor-pointer"
+                    : "bg-muted/50 text-muted-foreground/30 cursor-not-allowed"
+                }`}
+                title="Send message"
+              >
+                {disabled ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ArrowUp className="h-5 w-5 stroke-[2.5] transition-transform duration-150 active:translate-y-0.5" />
+                )}
+              </Button>
+            )}
           </div>
         </div>
       </div>
