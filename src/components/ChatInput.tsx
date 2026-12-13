@@ -94,6 +94,8 @@ export const ChatInput = memo(({
   thinkModeActive,
   onToggleThinkMode,
   hasAttachments,
+  isGenerating,
+  onStop,
 }: ChatInputProps) => {
 
   const [message, setMessage] = useState("");
