@@ -1008,47 +1008,49 @@ const Index = () => {
     })();
   }, [authLoading, user?.id, activeFeatureBot?.id, createChat, handleSendMessage]);
     // 🔗 CHATGPT-STYLE SHARED CHAT URL DETECTOR & LOADER
-  useEffect(() => {
+ useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const searchParams = new URLSearchParams(window.location.search);
-    let shareParam = searchParams.get('share');
-    if (!shareParam && window.location.hash.includes('share=')) {
-      const hashParams = new URLSearchParams(window.location.hash.slice(1));
-      shareParam = hashParams.get('share');
-    }
-
-    if (!shareParam) return;
-
-    try {
-      const raw = decodeURIComponent(shareParam);
-      const decodedStr = decodeURIComponent(
-        Array.prototype.map.call(atob(raw), (c: string) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
-      );
-      const parsed = JSON.parse(decodedStr);
-
-     if (parsed && (parsed.q || parsed.a)) {
-        const chatTitle = parsed.title || parsed.q?.slice(0, 30) || 'Shared Conversation';
-        const newChat = await createChat(chatTitle);
-        if (newChat) {
-          if (parsed.q) {
-            await addMessage(newChat.id, parsed.q, true);
-          }
-          if (parsed.a) {
-            await addMessage(newChat.id, parsed.a, false);
-          }
-        }
-        toast.success("Shared conversation opened! You can now continue chatting.");
-
-        // URL ko clean karein bina page reload huye
-        const cleanPath = window.location.pathname;
-        window.history.replaceState({}, document.title, cleanPath);
+    void (async () => {
+      const searchParams = new URLSearchParams(window.location.search);
+      let shareParam = searchParams.get('share');
+      if (!shareParam && window.location.hash.includes('share=')) {
+        const hashParams = new URLSearchParams(window.location.hash.slice(1));
+        shareParam = hashParams.get('share');
       }
-    } catch (err) {
-      console.error("Failed to load shared conversation:", err);
-      toast.error("Could not load shared conversation");
-    }
-  }, []);
+
+      if (!shareParam) return;
+
+      try {
+        const raw = decodeURIComponent(shareParam);
+        const decodedStr = decodeURIComponent(
+          Array.prototype.map.call(atob(raw), (c: string) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
+        );
+        const parsed = JSON.parse(decodedStr);
+
+        if (parsed && (parsed.q || parsed.a)) {
+          const chatTitle = parsed.title || parsed.q?.slice(0, 30) || 'Shared Conversation';
+          const newChat = await createChat(chatTitle);
+          if (newChat) {
+            if (parsed.q) {
+              await addMessage(newChat.id, parsed.q, true);
+            }
+            if (parsed.a) {
+              await addMessage(newChat.id, parsed.a, false);
+            }
+          }
+          toast.success("Shared conversation opened! You can now continue chatting.");
+
+          // URL ko clean karein bina page reload huye
+          const cleanPath = window.location.pathname;
+          window.history.replaceState({}, document.title, cleanPath);
+        }
+      } catch (err) {
+        console.error("Failed to load shared conversation:", err);
+        toast.error("Could not load shared conversation");
+      }
+    })();
+  }, [createChat, addMessage]);
 
   // 📚 MADHYAMIK 2027 EXAM HUB AUTO-LAUNCH CONNECTION
   useEffect(() => {
