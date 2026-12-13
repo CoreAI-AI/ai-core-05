@@ -21,7 +21,8 @@ import {
  TrendingUp,
   PiggyBank,
   Globe,
-  Square
+  Square,
+  Eye
 } from "lucide-react";
 import { toast } from "sonner";
 import { Camera as CapCamera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -53,6 +54,8 @@ interface ChatInputProps {
   hasAttachments?: boolean;
   isGenerating?: boolean;
   onStop?: () => void;
+  isKineticActive?: boolean;
+  onToggleKinetic?: () => void;
 }
 
 const availableModes: { id: ModeType; label: string; icon: any; color: string }[] = [
@@ -96,8 +99,9 @@ export const ChatInput = memo(({
   hasAttachments,
   isGenerating,
   onStop,
+  isKineticActive,
+  onToggleKinetic,
 }: ChatInputProps) => {
-
   const [message, setMessage] = useState("");
   const [currentMode, setCurrentMode] = useState<ModeType>("normal");
   const [promptIndex, setPromptIndex] = useState(0);
@@ -397,14 +401,41 @@ export const ChatInput = memo(({
                   <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-purple-400 animate-ping" />
                 )}
               </div>
-              <span className="font-medium">Think</span>
+                            <span className="font-medium">Think</span>
               {thinkModeActive && (
                 <span className="h-1.5 w-1.5 rounded-full bg-purple-400" />
               )}
             </Button>
+
+            {/* 👁️ Eye & Air Kinetic Control Button */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onToggleKinetic}
+              className={`h-9 px-3 gap-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer shrink-0 border select-none ${
+                isKineticActive
+                  ? "bg-cyan-950/80 text-cyan-200 dark:bg-cyan-900/40 dark:text-cyan-300 border-cyan-500/60 shadow-[0_0_15px_-2px_rgba(6,182,212,0.5)] active:scale-95"
+                  : "bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border-border/60 active:scale-95"
+              }`}
+              title="Touchless Eye & Air Gesture Control"
+            >
+              <div className="relative flex items-center justify-center">
+                <Eye className={`h-4 w-4 transition-colors ${
+                  isKineticActive ? "text-cyan-400 animate-pulse" : "text-muted-foreground"
+                }`} />
+                {isKineticActive && (
+                  <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-cyan-400 animate-ping" />
+                )}
+              </div>
+              <span className="font-medium">Kinetic</span>
+              {isKineticActive && (
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+              )}
+            </Button>
           </div>
 
-                   {/* Right Actions: Animated Mic + Tactile Send Button */}
+          {/* Right Actions: Animated Mic + Tactile Send Button */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 pl-1">
             <Button
               type="button"
