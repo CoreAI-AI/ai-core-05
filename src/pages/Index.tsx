@@ -629,8 +629,27 @@ const Index = () => {
       const baseInstruction = formatInstructions[madhyamikFormat] || formatInstructions.qa;
       const userCustomNote = content.trim() ? `\nStudent Specific Query: "${content.trim()}"` : "";
 
-      promptForAI = `${baseInstruction}${userCustomNote}`;
+            promptForAI = `${baseInstruction}${userCustomNote}`;
       displayContent = content.trim() ? `${content.trim()}\n(${formatLabels[madhyamikFormat]})` : formatLabels[madhyamikFormat];
+    }
+
+    // 🔍 QUESTION PAPER AUDITOR: Paper bhejne par "Theek hai ya nahi + Reasons" auto-trigger
+    const isPaperAuditQuery = /\b(paper|question paper|mock test|model paper|test paper|kaisa hai|theek hai|sahi hai|marks aayenge|marks milenge|score kitna|abta|wbta)\b/i.test(content) ||
+      (content.includes("Group A") || content.includes("Group B") || content.includes("विभाग") || content.includes("प्रश्न पत्र"));
+
+    if (isPaperAuditQuery && (isMadhyamikChat || content.length > 80)) {
+      promptForAI = `[EXAMINER AUDIT MODE: VERIFY QUESTION PAPER]
+User Question Paper / Query:
+"""
+${content}
+"""
+
+Instructions:
+1. Act as the WBBSE Chief Examiner & Senior Paper Auditor.
+2. VERDICT: State clearly whether this paper is [🟢 THEEK HAI - HIGH YIELD] or [⚠️ PARTIALLY RELEVANT] or [🔴 TIME-WASTE].
+3. REASON: Give exact proof of why it is good or bad (which questions match 10-year repeating board cycles, and which are obsolete/out-of-syllabus time-waste).
+4. MARKS: Estimate realistic expected marks if student prepares this paper thoroughly.
+5. TOP 3 PICKS: Solve the 3 best questions from this paper with simple 2-line scoring points and **bold keywords**.`;
     }
 
     if (!skipUserMsg) {
@@ -833,8 +852,8 @@ const Index = () => {
           ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
         },
 
-              body: JSON.stringify({
-          message: content,
+                body: JSON.stringify({
+          message: promptForAI || content,
           model: modelToUse,
           mode: currentActiveMode,
           thinkMode: thinkModeActive,
