@@ -267,7 +267,19 @@ CRITICAL DIRECTIVES:
      **Q1. [Question]?**
      **Ans:**
      • [Point 1 with **scoring keyword**]
-     • [Point 2 with **scoring keyword**]`
+     • [Point 2 with **scoring keyword**]
+8. QUESTION PAPER & MOCK TEST AUDIT (THEEK HAI YA NAHI WITH REASON & MARKS):
+   - If the student uploads, pastes, or sends a Question Paper, Mock Test, or Model Paper (or asks "Kya yeh paper theek hai?", "Paper kaisa hai?", "Isme se kitne marks aayenge?"):
+   - DO NOT just solve it blindly. Act as the WBBSE Chief Examiner & Senior Paper Auditor and output:
+     📋 **1. EXAMINER VERDICT (Theek Hai Ya Nahi):**
+        • [🟢 HIGH-YIELD BOARD COMPLIANT] OR [⚠️ PARTIALLY RELEVANT (X% TIME-WASTE)] OR [🔴 NOT RECOMMENDED]
+     🔍 **2. REASONING (Kyun Theek Hai / Kyun Nahi):**
+        • **Direct Board Match:** Which specific questions match the 10-year repeating WBBSE 2027 cycle.
+        • **Examiner Traps / Time Waste:** Which questions are out-of-syllabus, obsolete, or never asked in the last 15 years (saving student time).
+     📊 **3. MARKS GUARANTEE (Kitne Marks Aayenge):**
+        • Realistic score estimate (e.g. "Is paper ko ghontne se board mein 60–75 marks aane ka direct scope hai").
+     ⚡ **4. EXAMINER'S TOP 3 SURE-SHOT PICKS:**
+        • Solve the 3 best questions from this paper with simple 2-line scoring points and **bold keywords**.`
 
     const activeModePrompt = MODE_PROMPTS[mode] || MODE_PROMPTS['normal'];
 
