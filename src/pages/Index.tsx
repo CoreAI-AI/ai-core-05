@@ -47,6 +47,9 @@ import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import { haptics } from "@/lib/haptics";
 import { ReadAloudHeaderPlayer } from "@/components/ReadAloudHeaderPlayer";
+import { useTTSPlayer } from "@/hooks/useTTSPlayer";
+import { useAirKinetic } from "@/hooks/useAirKinetic";
+import { KineticHUD } from "@/components/KineticHUD";
 import { tryLocalReply, detectSubscriptionIntent } from "@/lib/smallTalk";
 import { getCached, setCached, isCacheable } from "@/lib/aiCache";
 import { buildCompanionContext, followUpGreeting } from "@/lib/companionMemory";
@@ -239,7 +242,7 @@ const Index = () => {
   // ⏹️ Mid-Chat Generation Stop Controller
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const handleStopGeneration = () => {
+ const handleStopGeneration = () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
@@ -249,7 +252,43 @@ const Index = () => {
     setIsGeneratingImage(false);
   };
 
+  // 👁️ Real Air Gesture & Eye/Head Kinetic Engine
+  const ttsPlayer = useTTSPlayer();
+  const { isActive: isKineticActive, detectedGesture, toggleKinetic } = useAirKinetic({
+    onScrollDown: () => {
+      if (scrollAreaRef.current) {
+        scrollAreaRef.current.scrollBy({ top: 320, behavior: 'smooth' });
+      }
+    },
+    onScrollUp: () => {
+      if (scrollAreaRef.current) {
+        scrollAreaRef.current.scrollBy({ top: -320, behavior: 'smooth' });
+      }
+    },
+    onStop: handleStopGeneration,
+    onNewChat: () => {
+      startNewChat();
+      toast.success("✨ New Chat started via Air Wave!");
+    },
+    onReadAloud: () => {
+      if (ttsPlayer.isActive) {
+        ttsPlayer.toggle();
+      } else if (messages.length > 0) {
+        const lastAiMsg = [...messages].reverse().find(m => !m.isUser);
+        if (lastAiMsg?.content) {
+          ttsPlayer.play(lastAiMsg.content, { title: "Air Gesture Voice Playback" });
+        }
+      }
+    },
+    onSend: () => {
+      if (isLoading) {
+        handleStopGeneration();
+      }
+    }
+  });
+
   const [chatMode, setChatMode] = useState<ModeType>('normal');
+  
   const [pendingSwitch, setPendingSwitch] = useState<{
     targetMode: ModeType;
     prompt: string;
@@ -1422,13 +1461,18 @@ Instructions:
 
                     </DropdownMenuContent>
                   </DropdownMenu>
-
                 </div>
               </header>
 
-
               {/* TTS Read-Aloud Header Player */}
               <ReadAloudHeaderPlayer />
+
+              {/* 👁️ Air & Eye Tracking Cyber HUD */}
+              <KineticHUD 
+                isActive={isKineticActive} 
+                detectedGesture={detectedGesture} 
+                onToggle={toggleKinetic} 
+              />
 
               {/* Pinned Messages Bar */}
               <PinnedMessages 
@@ -1665,6 +1709,8 @@ Instructions:
                      onModelChange={setSelectedModel} 
                     thinkModeActive={thinkModeActive}
                     onToggleThinkMode={() => setThinkModeActive(prev => !prev)}
+                    isKineticActive={isKineticActive}
+                    onToggleKinetic={toggleKinetic}
                   />
                 </div>
               </div>
