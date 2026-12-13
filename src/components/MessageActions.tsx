@@ -364,8 +364,8 @@ export const MessageActions = ({
     }
   };
 
-  const handleShare = () => {
-    setShareOpen(true);
+ const handleShare = () => {
+    setShareChatOpen(true);
   };
 
   const handleReport = () => {
