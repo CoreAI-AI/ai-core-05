@@ -166,7 +166,7 @@ export function useAirKinetic(actions: KineticActions) {
     animFrameRef.current = requestAnimationFrame(processFrame);
 
     return () => {
-      if animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
   
     }, [isActive]);
