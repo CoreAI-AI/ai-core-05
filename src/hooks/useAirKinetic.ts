@@ -13,12 +13,11 @@ export interface KineticActions {
 export function useAirKinetic(actions: KineticActions) {
   const [isActive, setIsActive] = useState(false);
   const [detectedGesture, setDetectedGesture] = useState<string | null>(null);
-  const [hudState, setHudState] = useState<{ headNod: boolean; palmDetected: boolean; blink: boolean }>({
-    headNod: false,
-    palmDetected: false,
-    blink: false,
+  const actionsRef = useRef<KineticActions>(actions);
+  useEffect(() => {
+    actionsRef.current = actions;
   });
-
+  
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animFrameRef = useRef<number | null>(null);
@@ -26,7 +25,6 @@ export function useAirKinetic(actions: KineticActions) {
   const prevFrameRef = useRef<Uint8ClampedArray | null>(null);
   const blinkCounterRef = useRef<number>(0);
   const lastActionTimeRef = useRef<number>(0);
-
   const startKinetic = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -125,7 +123,7 @@ export function useAirKinetic(actions: KineticActions) {
           if (avgY > 24) {
             setDetectedGesture("↕️ Head Nod (Scroll Down)");
             lastActionTimeRef.current = now;
-            actions.onScrollDown?.();
+            actionsRef.current.onScrollDown?.()
           }
         }
 
@@ -135,15 +133,15 @@ export function useAirKinetic(actions: KineticActions) {
           if (avgX < 45) {
             setDetectedGesture("👋 Air Swipe (New Chat)");
             lastActionTimeRef.current = now;
-            actions.onNewChat?.();
+            actionsRef.current.NewChat?.();
           } else if (avgX > 115) {
             setDetectedGesture("✌️ Victory Sign (Read Aloud)");
             lastActionTimeRef.current = now;
-            actions.onReadAloud?.();
+            actionsRef.current.ReadAloud?.();
           } else {
             setDetectedGesture("✋ Open Palm (Scroll / Continue)");
             lastActionTimeRef.current = now;
-            actions.onScrollDown?.();
+            actionsRef.current.ScrollDown?.();
           }
         }
 
@@ -168,9 +166,10 @@ export function useAirKinetic(actions: KineticActions) {
     animFrameRef.current = requestAnimationFrame(processFrame);
 
     return () => {
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      if animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
-  }, [isActive, actions]);
+  
+    }, [isActive]);
 
   return {
     isActive,
