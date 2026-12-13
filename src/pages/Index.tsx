@@ -233,8 +233,21 @@ const Index = () => {
   const selectedFile = attachedFiles[0]?.file || null;
   const filePreview = attachedFiles[0]?.preview || null;
 
-  // 📚 Madhyamik Dynamic Format State (qa, mcq, long, both)
+    // 📚 Madhyamik Dynamic Format State (qa, mcq, long, both)
   const [madhyamikFormat, setMadhyamikFormat] = useState<'qa' | 'mcq' | 'long' | 'both'>('qa');
+  
+  // ⏹️ Mid-Chat Generation Stop Controller
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const handleStopGeneration = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setIsLoading(false);
+    setIsAITyping(false);
+    setIsGeneratingImage(false);
+  };
 
   const [chatMode, setChatMode] = useState<ModeType>('normal');
   const [pendingSwitch, setPendingSwitch] = useState<{
@@ -631,6 +644,9 @@ const Index = () => {
       const userMessage = await addMessage(chatToUse.id, displayContent, true, messageImages);
       if (!userMessage) return;
 
+      // ⚡ Send hote hi uploaded photos/PDFs ka preview turant hat jaye
+      setAttachedFiles([]);
+
       userScrolledUpRef.current = false;
       forceScrollToBottom();
 
@@ -739,14 +755,44 @@ const Index = () => {
 
       let fileTextToSend: string | undefined;
       let fileNameToSend: string | undefined;
-      const firstNonImage = attachedFiles.find(f => !f.isImage)?.file;
-      if (firstNonImage) {
-        try {
-          const txt = await firstNonImage.text();
-          fileTextToSend = txt.slice(0, 12000);
-          fileNameToSend = firstNonImage.name;
-        } catch (e) {
-          console.warn('Failed to read file as text:', e);
+
+      // 📄 Multi-File & Multi-PDF (Up to 10) Clean Text Parser
+      const nonImageFiles = filesToUse.filter(f => !f.isImage && f.file);
+      if (nonImageFiles.length > 0) {
+        const textParts: string[] = [];
+        for (const item of nonImageFiles.slice(0, 10)) {
+          if (!item.file) continue;
+          try {
+            if (item.file.type === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf')) {
+              // PDF Text Stream Extractor (Binary noise hatakar questions extract karega)
+              const buffer = await item.file.arrayBuffer();
+              const bytes = new Uint8Array(buffer);
+              let binaryStr = "";
+              const len = Math.min(bytes.length, 300000);
+              for (let i = 0; i < len; i++) binaryStr += String.fromCharCode(bytes[i]);
+              
+              const tjMatches: string[] = [];
+              const tjRegex = /\(([^()]{2,})\)\s*Tj/g;
+              let match;
+              while ((match = tjRegex.exec(binaryStr)) !== null) {
+                const clean = match[1].replace(/\\([()\\])/g, '$1').trim();
+                if (clean.length > 1 && !/^[\x00-\x1F\x7F]+$/.test(clean)) tjMatches.push(clean);
+              }
+              const extracted = tjMatches.length > 5 
+                ? tjMatches.join(' ') 
+                : (binaryStr.match(/[A-Za-z0-9\u0900-\u097F\s.,;:?!'"()-]{4,}/g) || []).slice(0, 200).join(' ');
+              textParts.push(`=== [PDF: ${item.name}] ===\n${extracted.slice(0, 3000)}`);
+            } else {
+              const txt = await item.file.text();
+              textParts.push(`=== [FILE: ${item.name}] ===\n${txt.slice(0, 3000)}`);
+            }
+          } catch (err) {
+            console.warn('File read warning:', item.name, err);
+          }
+        }
+        if (textParts.length > 0) {
+          fileTextToSend = textParts.join('\n\n').slice(0, 12000);
+          fileNameToSend = nonImageFiles.map(f => f.name).join(', ');
         }
       }
 
@@ -777,13 +823,16 @@ const Index = () => {
         setImageGenerationPrompt(content);
       }
 
-      const modelToUse = currentActiveMode === 'photo' ? 'google/gemini-2.5-flash-image-preview' : selectedModel;
+       const modelToUse = currentActiveMode === 'photo' ? 'google/gemini-2.5-flash-image-preview' : selectedModel;
+      abortControllerRef.current = new AbortController();
       const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai`, {
         method: 'POST',
+        signal: abortControllerRef.current.signal,
         headers: {
           'Content-Type': 'application/json',
           ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
         },
+
               body: JSON.stringify({
           message: content,
           model: modelToUse,
@@ -927,7 +976,11 @@ const Index = () => {
         setCached(content, currentActiveMode, selectedModel, accumulatedContent);
       }
 
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.name === 'AbortError') {
+        console.log('Generation stopped by student.');
+        return;
+      }
       console.error('Error sending message:', error);
       toast.error("Failed to generate response");
     } finally {
@@ -1596,6 +1649,8 @@ const Index = () => {
                   <ChatInput 
                     onSendMessage={handleSendMessage} 
                     disabled={isLoading} 
+                    isGenerating={isLoading}
+                    onStop={handleStopGeneration}
                     hasAttachments={attachedFiles.length > 0}
                     onFileSelect={handleFileSelect}
                     onFilesSelect={handleFilesSelect} 
