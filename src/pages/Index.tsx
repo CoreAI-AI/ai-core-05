@@ -1027,36 +1027,17 @@ const Index = () => {
       );
       const parsed = JSON.parse(decodedStr);
 
-      if (parsed && (parsed.q || parsed.a)) {
-        const sharedChat: Chat = {
-          id: `shared_${Date.now()}`,
-          title: parsed.title || parsed.q?.slice(0, 40) || 'Shared Conversation',
-          created_at: new Date(parsed.t || Date.now()).toISOString(),
-          updated_at: new Date().toISOString(),
-        };
-
-        const sharedMsgs: Message[] = [];
-        if (parsed.q) {
-          sharedMsgs.push({
-            id: `shared_q_${Date.now()}`,
-            chat_id: sharedChat.id,
-            content: parsed.q,
-            is_user: true,
-            created_at: new Date(parsed.t || Date.now()).toISOString(),
-          });
+     if (parsed && (parsed.q || parsed.a)) {
+        const chatTitle = parsed.title || parsed.q?.slice(0, 30) || 'Shared Conversation';
+        const newChat = await createChat(chatTitle);
+        if (newChat) {
+          if (parsed.q) {
+            await addMessage(newChat.id, parsed.q, true);
+          }
+          if (parsed.a) {
+            await addMessage(newChat.id, parsed.a, false);
+          }
         }
-        if (parsed.a) {
-          sharedMsgs.push({
-            id: `shared_a_${Date.now() + 1}`,
-            chat_id: sharedChat.id,
-            content: parsed.a,
-            is_user: false,
-            created_at: new Date((parsed.t || Date.now()) + 1000).toISOString(),
-          });
-        }
-
-        setCurrentChat(sharedChat);
-        setMessages(sharedMsgs);
         toast.success("Shared conversation opened! You can now continue chatting.");
 
         // URL ko clean karein bina page reload huye
