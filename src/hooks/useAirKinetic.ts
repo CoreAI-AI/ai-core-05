@@ -56,11 +56,9 @@ export function useAirKinetic(actions: KineticActions) {
       canvas.height = 120;
       canvasRef.current = canvas;
 
-      setIsActive(true);
-      toast.success("👁️ Air & Eye Kinetic Engine Armed! Camera tracking active.");
+            setIsActive(true);
     } catch (err) {
       console.error("Camera access denied:", err);
-      toast.error("Camera permission needed for Air & Eye Kinetic control.");
       setIsActive(false);
     }
   }, []);
@@ -80,7 +78,6 @@ export function useAirKinetic(actions: KineticActions) {
     lastMotionWidthRef.current = null;
     setIsActive(false);
     setDetectedGesture(null);
-    toast.info("Air & Eye Kinetic mode turned OFF.");
   }, []);
 
   useEffect(() => {
@@ -142,66 +139,45 @@ export function useAirKinetic(actions: KineticActions) {
         const now = Date.now();
         const canTriggerAction = now - lastActionTimeRef.current > 400;
 
-        // 🌊 1. FREE-FORM 1:1 VELOCITY TRACKING (Jis tarah aap move karenge, waise kaam karega)
+                // 🌊 1. Clean Silent 1:1 Motion Scroll (Zero Glitch)
         if (totalMotionPoints > 15) {
           const currentCenterY = (topMotionY + lowerMotionY) / totalMotionPoints;
           const currentCenterX = lowerPixelCount > 0 ? lowerMotionX / lowerPixelCount : 80;
 
-          // Vertical Delta (Natural Scroll)
+          // Smooth 1:1 Vertical Scroll
           if (lastFingerYRef.current !== null) {
             const vy = currentCenterY - lastFingerYRef.current;
             if (Math.abs(vy) > 0.8) {
-              // 1:1 Physics: jitni tezi se haath hilayenge, utni hi tezi se smooth scroll hoga
               const smoothVelocity = vy * 16;
               actionsRef.current.onSmoothScroll?.(smoothVelocity);
-              setDetectedGesture(vy > 0 ? "👇 Natural Down Motion" : "👆 Natural Up Motion");
             }
           }
           lastFingerYRef.current = currentCenterY;
 
-          // Horizontal Delta (Natural Swipe to Switch Chat)
+          // Horizontal Fast Air Wave -> New Chat Switch
           if (lastMotionWidthRef.current !== null && canTriggerAction) {
             const vx = currentCenterX - lastMotionWidthRef.current;
-            // Tez horizontal swipe (chaho left ho ya right)
-            if (Math.abs(vx) > 22) {
-              setDetectedGesture(vx > 0 ? "👉 Swipe Right (New Chat)" : "👈 Swipe Left (New Chat)");
+            if (Math.abs(vx) > 28) {
               lastActionTimeRef.current = now;
               actionsRef.current.onNewChat?.();
             }
           }
           lastMotionWidthRef.current = currentCenterX;
-
-          // Natural Scale / Distance (Zoom In when moving closer, Zoom Out when farther)
-          const currentSpread = maxX - minX;
-          if (currentSpread > 20 && canTriggerAction) {
-            if (currentSpread > 95) {
-              setDetectedGesture("🔍 Moving Closer (Zoom In)");
-              lastActionTimeRef.current = now;
-              actionsRef.current.onZoomIn?.();
-            } else if (currentSpread < 35 && currentSpread > 15) {
-              setDetectedGesture("🔎 Moving Farther (Zoom Out)");
-              lastActionTimeRef.current = now;
-              actionsRef.current.onZoomOut?.();
-            }
-          }
         } else {
-          // Haath camera se hatane par reset
           lastFingerYRef.current = null;
           lastMotionWidthRef.current = null;
         }
 
-        // 🛑 2. Sudden Halt / Flat Hand (Natural Stop)
-        if (totalMotionPoints > 320 && canTriggerAction) {
-          setDetectedGesture("✋ Full Hand Wave (Emergency Stop)");
+        // 🛑 2. Full Hand Open (Emergency Stop)
+        if (totalMotionPoints > 340 && canTriggerAction) {
           lastActionTimeRef.current = now;
           actionsRef.current.onStop?.();
         }
 
-      // 3. 😉 Double Blink (Send / Trigger)
-        if (totalLuminanceChange > 4200 && topPixelCount > 15 && topPixelCount < 70) {
+        // 3. 😉 Double Blink (Send message)
+        if (totalLuminanceChange > 4400 && topPixelCount > 15 && topPixelCount < 65) {
           blinkCounterRef.current++;
           if (blinkCounterRef.current >= 2 && canTriggerAction) {
-            setDetectedGesture("😉 Double Blink (Send / Trigger)");
             blinkCounterRef.current = 0;
             lastActionTimeRef.current = now;
             actionsRef.current.onSend?.();
