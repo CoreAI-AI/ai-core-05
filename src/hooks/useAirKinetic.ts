@@ -138,58 +138,63 @@ export function useAirKinetic(actions: KineticActions) {
           }
         }
 
+         const totalMotionPoints = topPixelCount + lowerPixelCount;
         const now = Date.now();
-        // Fast cooldown (450ms instead of 900ms) for snappy response
-        const canTriggerMajor = now - lastActionTimeRef.current > 450;
+        const canTriggerAction = now - lastActionTimeRef.current > 400;
 
-        // 1. ✌️ Selfie Two-Finger Pose (Instant New Chat Switch)
-        let peak1 = -1, peak2 = -1;
-        for (let c = 20; c < 140; c += 4) {
-          if (colHits[c] > 3) {
-            if (peak1 === -1) peak1 = c;
-            else if (Math.abs(c - peak1) > 14 && peak2 === -1) peak2 = c;
-          }
-        }
+        // 🌊 1. FREE-FORM 1:1 VELOCITY TRACKING (Jis tarah aap move karenge, waise kaam karega)
+        if (totalMotionPoints > 15) {
+          const currentCenterY = (topMotionY + lowerMotionY) / totalMotionPoints;
+          const currentCenterX = lowerPixelCount > 0 ? lowerMotionX / lowerPixelCount : 80;
 
-        if (peak1 !== -1 && peak2 !== -1 && canTriggerMajor && lowerPixelCount > 20 && lowerPixelCount < 260) {
-          setDetectedGesture("✌️ Selfie Two-Finger (New Chat Switch)");
-          lastActionTimeRef.current = now;
-          actionsRef.current.onNewChat?.();
-        }
-
-        // 2. ☝️ Rapid Real-time Finger Move (High Sensitivity Scroll)
-        if (lowerPixelCount > 15 && lowerPixelCount < 300) {
-          const currentFingerY = lowerMotionY / lowerPixelCount;
+          // Vertical Delta (Natural Scroll)
           if (lastFingerYRef.current !== null) {
-            const deltaY = currentFingerY - lastFingerYRef.current;
-            if (Math.abs(deltaY) > 1.2) {
-              // 18x acceleration multiplier for ultra-fast response
-              const scrollSpeed = deltaY * 18;
-              actionsRef.current.onSmoothScroll?.(scrollSpeed);
-              setDetectedGesture(deltaY > 0 ? "👇 Finger Move (Scroll Down)" : "👆 Finger Move (Scroll Up)");
+            const vy = currentCenterY - lastFingerYRef.current;
+            if (Math.abs(vy) > 0.8) {
+              // 1:1 Physics: jitni tezi se haath hilayenge, utni hi tezi se smooth scroll hoga
+              const smoothVelocity = vy * 16;
+              actionsRef.current.onSmoothScroll?.(smoothVelocity);
+              setDetectedGesture(vy > 0 ? "👇 Natural Down Motion" : "👆 Natural Up Motion");
             }
           }
-          lastFingerYRef.current = currentFingerY;
-        } else {
-          lastFingerYRef.current = null;
-        }
+          lastFingerYRef.current = currentCenterY;
 
-        // 3. 👐 Zoom In / Zoom Out (Snappy Spread / Pinch Tracking)
-        if (maxX > minX && (maxX - minX) > 15 && canTriggerMajor) {
-          const currentWidth = maxX - minX;
-          if (lastMotionWidthRef.current !== null) {
-            const widthDiff = currentWidth - lastMotionWidthRef.current;
-            if (widthDiff > 24) {
-              setDetectedGesture("🔍 Spread (Zoom In)");
+          // Horizontal Delta (Natural Swipe to Switch Chat)
+          if (lastMotionWidthRef.current !== null && canTriggerAction) {
+            const vx = currentCenterX - lastMotionWidthRef.current;
+            // Tez horizontal swipe (chaho left ho ya right)
+            if (Math.abs(vx) > 22) {
+              setDetectedGesture(vx > 0 ? "👉 Swipe Right (New Chat)" : "👈 Swipe Left (New Chat)");
+              lastActionTimeRef.current = now;
+              actionsRef.current.onNewChat?.();
+            }
+          }
+          lastMotionWidthRef.current = currentCenterX;
+
+          // Natural Scale / Distance (Zoom In when moving closer, Zoom Out when farther)
+          const currentSpread = maxX - minX;
+          if (currentSpread > 20 && canTriggerAction) {
+            if (currentSpread > 95) {
+              setDetectedGesture("🔍 Moving Closer (Zoom In)");
               lastActionTimeRef.current = now;
               actionsRef.current.onZoomIn?.();
-            } else if (widthDiff < -24) {
-              setDetectedGesture("🔎 Pinch (Zoom Out)");
+            } else if (currentSpread < 35 && currentSpread > 15) {
+              setDetectedGesture("🔎 Moving Farther (Zoom Out)");
               lastActionTimeRef.current = now;
               actionsRef.current.onZoomOut?.();
             }
           }
-          lastMotionWidthRef.current = currentWidth;
+        } else {
+          // Haath camera se hatane par reset
+          lastFingerYRef.current = null;
+          lastMotionWidthRef.current = null;
+        }
+
+        // 🛑 2. Sudden Halt / Flat Hand (Natural Stop)
+        if (totalMotionPoints > 320 && canTriggerAction) {
+          setDetectedGesture("✋ Full Hand Wave (Emergency Stop)");
+          lastActionTimeRef.current = now;
+          actionsRef.current.onStop?.();
         }
 
         // 4. ✋ Open Palm (Emergency Stop)
