@@ -18,41 +18,35 @@ export function KineticHUD({
   if (!isActive || !cursorPos) return null;
 
   return (
-    <div
+        <div
       className="pointer-events-none fixed z-[99999] transition-transform duration-75 ease-out"
       style={{
         left: `${cursorPos.x}px`,
         top: `${cursorPos.y}px`,
-        transform: "translate(-2px, -2px)",
+        transform: "translate(-1px, -1px)",
       }}
     >
-      {/* 🎯 Futuristic Glowing Cyber Arrow Cursor */}
+      {/* 🎯 Clean Standard OS Mouse Pointer (No Neon Glow, No Glitch) */}
       <div className="relative">
         <svg
-          className={`h-7 w-7 filter drop-shadow-[0_0_10px_hsl(var(--primary))] transition-transform duration-150 ${
-            isPinching ? "scale-90" : isHolding ? "scale-110" : "scale-100"
+          className={`h-6 w-6 transition-transform duration-100 select-none ${
+            isPinching ? "scale-90" : "scale-100"
           }`}
           viewBox="0 0 24 24"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          {/* Arrow Body */}
+          {/* Crisp Classic OS Arrow Pointer */}
           <path
-            d="M3 3L10.07 20.97L12.58 13.42L20.13 10.91L3 3Z"
-            className="fill-cyan-400/90 stroke-cyan-200 stroke-[1.5]"
+            d="M3 3L10.5 21L13.5 13.5L21 10.5L3 3Z"
+            className="fill-white stroke-black stroke-[1.5]"
+            strokeLinejoin="round"
           />
-          {/* Core Accent Dot */}
-          <circle cx="11.5" cy="11.5" r="1.5" className="fill-white animate-pulse" />
         </svg>
 
-        {/* 💥 Expanding Tap/Click Ripple Ring on Pinch */}
+        {/* Click Feedback: Clean Minimal Press Dot (No Glow Ring) */}
         {isPinching && (
-          <span className="absolute -left-2 -top-2 h-11 w-11 rounded-full border-2 border-cyan-400 bg-cyan-400/20 animate-ping" />
-        )}
-
-        {/* ⏳ Long Press Hold Indicator */}
-        {isHolding && (
-          <span className="absolute -left-3 -top-3 h-14 w-14 rounded-full border-2 border-dashed border-primary animate-spin" />
+          <span className="absolute top-0.5 left-0.5 h-2 w-2 rounded-full bg-black/80 dark:bg-white/80" />
         )}
       </div>
     </div>
