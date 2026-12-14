@@ -271,6 +271,7 @@ export function useAirKinetic(actions: KineticActions) {
             lastCenterXRef.current = null;
           }
         }
+      }
 
       prevFrameRef.current = new Uint8ClampedArray(data);
       animFrameRef.current = requestAnimationFrame(processFrame);
