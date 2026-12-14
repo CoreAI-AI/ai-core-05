@@ -22,15 +22,8 @@ import {
   PiggyBank,
   Globe,
   Square,
-  Eye,
-  Sparkles
+  Eye
 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Camera as CapCamera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -113,7 +106,6 @@ export const ChatInput = memo(({
   const [message, setMessage] = useState("");
   const [currentMode, setCurrentMode] = useState<ModeType>("normal");
   const [promptIndex, setPromptIndex] = useState(0);
-  const [showActionGuide, setShowActionGuide] = useState(false);
 
   useEffect(() => {
     if (message.length > 0) return;
@@ -441,19 +433,6 @@ export const ChatInput = memo(({
                 <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
               )}
             </Button>
-
-            {/* ⚡ Action & Gesture Guide Button */}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowActionGuide(true)}
-              className="h-9 px-2.5 sm:px-3 gap-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer shrink-0 border select-none bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border-border/60 active:scale-95"
-              title="CoreAI Gestures & Actions Guide"
-            >
-              <Sparkles className="h-4 w-4 text-amber-400" />
-              <span className="font-medium">Action</span>
-            </Button>
           </div>
 
           {/* Right Actions: Animated Mic + Tactile Send Button */}
@@ -518,103 +497,7 @@ export const ChatInput = memo(({
           CoreAI can make mistakes. Verify important information.
         </p>
       </div>
-
-      {/* 📖 Comprehensive CoreAI Action & Gesture Guide Dialog */}
-      <Dialog open={showActionGuide} onOpenChange={setShowActionGuide}>
-        <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto rounded-3xl bg-background/95 backdrop-blur-xl border border-border/80 shadow-2xl p-5 sm:p-6 text-foreground">
-          <DialogHeader className="pb-3 border-b border-border/40">
-            <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl font-bold">
-              <span className="p-1.5 rounded-xl bg-amber-500/20 text-amber-400">⚡</span>
-              CoreAI Gesture & Action Hub
-            </DialogTitle>
-          </DialogHeader>
-
-          <div className="space-y-4 pt-3 text-sm">
-            {/* Gesture Section */}
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-cyan-400 mb-2">
-                🖐️ Touchless Kinetic Gestures (Camera ON)
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-muted/40 border border-border/50">
-                  <span className="text-xl">✌️</span>
-                  <div>
-                    <p className="font-semibold text-foreground">Selfie 2-Finger Pose (V-Sign)</p>
-                    <p className="text-xs text-muted-foreground">Selfie jaisa 2 fingers camera ke samne dikhate hi turant <strong>New Chat</strong> switch ho jayega.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-muted/40 border border-border/50">
-                  <span className="text-xl">☝️</span>
-                  <div>
-                    <p className="font-semibold text-foreground">Single Finger Move (Up/Down)</p>
-                    <p className="text-xs text-muted-foreground">Finger ko upar/neeche move karke screen ko real-time <strong>smooth scroll</strong> karein.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-muted/40 border border-border/50">
-                  <span className="text-xl">👐</span>
-                  <div>
-                    <p className="font-semibold text-foreground">Two-Hand Spread / Pinch</p>
-                    <p className="text-xs text-muted-foreground">Haathon ko dur le jaakar <strong>Zoom In</strong> aur paas laakar <strong>Zoom Out</strong> karein.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-muted/40 border border-border/50">
-                  <span className="text-xl">✋</span>
-                  <div>
-                    <p className="font-semibold text-foreground">Open Palm (Emergency Stop)</p>
-                    <p className="text-xs text-muted-foreground">Khuli hatheli samne laate hi AI ka bolna ya generate hona turant <strong>Stop</strong> ho jayega.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-muted/40 border border-border/50">
-                  <span className="text-xl">😉</span>
-                  <div>
-                    <p className="font-semibold text-foreground">Double Blink</p>
-                    <p className="text-xs text-muted-foreground">Do baar tez palak jhapakte hi likha hua message bina screen chhue <strong>Send</strong> ho jayega.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Chatbox & Shortcuts Section */}
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-purple-400 mb-2">
-                ⌨️ Chatbox, Voice & Modes Guide
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-muted/40 border border-border/50">
-                  <span className="text-xl">🎙️</span>
-                  <div>
-                    <p className="font-semibold text-foreground">Voice Typing (Mic)</p>
-                    <p className="text-xs text-muted-foreground">Mic button par click karein aur Hindi ya English mein bole—CoreAI turant type kar dega.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-muted/40 border border-border/50">
-                  <span className="text-xl">📎</span>
-                  <div>
-                    <p className="font-semibold text-foreground">+ Menu Attachments</p>
-                    <p className="text-xs text-muted-foreground">8 photos ya PDF documents ek saath attach karke board paper solve karwa sakte hain.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-muted/40 border border-border/50">
-                  <span className="text-xl">🧠</span>
-                  <div>
-                    <p className="font-semibold text-foreground">Think Reasoning & Modes</p>
-                    <p className="text-xs text-muted-foreground">Deep reasoning ke liye <strong>Think</strong> toggle karein aur <strong>Auto</strong> dropdown se Study, Code ya Deep Search chunin.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+    
     </div>
   );
 });
-
-ChatInput.displayName = "ChatInput";
-export default ChatInput;
