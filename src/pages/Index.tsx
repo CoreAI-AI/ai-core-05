@@ -252,23 +252,34 @@ const Index = () => {
     setIsGeneratingImage(false);
   };
 
-  // 👁️ Real Air Gesture & Eye/Head Kinetic Engine
+    // 👁️ Real Air Gesture & Eye/Head Kinetic Engine
   const ttsPlayer = useTTSPlayer();
   const { isActive: isKineticActive, detectedGesture, toggleKinetic } = useAirKinetic({
+    onSmoothScroll: (deltaY: number) => {
+      if (scrollAreaRef.current) {
+        scrollAreaRef.current.scrollBy({ top: deltaY, behavior: 'auto' });
+      }
+    },
     onScrollDown: () => {
       if (scrollAreaRef.current) {
-        scrollAreaRef.current.scrollBy({ top: 320, behavior: 'smooth' });
+        scrollAreaRef.current.scrollBy({ top: 280, behavior: 'smooth' });
       }
     },
     onScrollUp: () => {
       if (scrollAreaRef.current) {
-        scrollAreaRef.current.scrollBy({ top: -320, behavior: 'smooth' });
+        scrollAreaRef.current.scrollBy({ top: -280, behavior: 'smooth' });
       }
+    },
+    onZoomIn: () => {
+      toast.success("🔍 Zoom In gesture detected");
+    },
+    onZoomOut: () => {
+      toast.success("🔎 Zoom Out gesture detected");
     },
     onStop: handleStopGeneration,
     onNewChat: () => {
       startNewChat();
-      toast.success("✨ New Chat started via Air Wave!");
+      toast.success("✌️ Selfie Pose: New Chat Switched!");
     },
     onReadAloud: () => {
       if (ttsPlayer.isActive) {
