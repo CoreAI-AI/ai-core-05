@@ -197,17 +197,10 @@ export function useAirKinetic(actions: KineticActions) {
           actionsRef.current.onStop?.();
         }
 
-        // 4. ✋ Open Palm (Emergency Stop)
-        if (lowerPixelCount > 280 && canTriggerMajor) {
-          setDetectedGesture("✋ Open Palm (Emergency Stop)");
-          lastActionTimeRef.current = now;
-          actionsRef.current.onStop?.();
-        }
-
-        // 5. 😉 Double Blink (Send / Trigger)
+      // 3. 😉 Double Blink (Send / Trigger)
         if (totalLuminanceChange > 4200 && topPixelCount > 15 && topPixelCount < 70) {
           blinkCounterRef.current++;
-          if (blinkCounterRef.current >= 2 && canTriggerMajor) {
+          if (blinkCounterRef.current >= 2 && canTriggerAction) {
             setDetectedGesture("😉 Double Blink (Send / Trigger)");
             blinkCounterRef.current = 0;
             lastActionTimeRef.current = now;
