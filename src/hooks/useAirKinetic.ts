@@ -4,6 +4,9 @@ import { toast } from "sonner";
 export interface KineticActions {
   onScrollDown?: () => void;
   onScrollUp?: () => void;
+  onSmoothScroll?: (deltaY: number) => void;
+  onZoomIn?: () => void;
+  onZoomOut?: () => void;
   onStop?: () => void;
   onSend?: () => void;
   onNewChat?: () => void;
@@ -17,7 +20,7 @@ export function useAirKinetic(actions: KineticActions) {
   useEffect(() => {
     actionsRef.current = actions;
   });
-  
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animFrameRef = useRef<number | null>(null);
@@ -25,6 +28,9 @@ export function useAirKinetic(actions: KineticActions) {
   const prevFrameRef = useRef<Uint8ClampedArray | null>(null);
   const blinkCounterRef = useRef<number>(0);
   const lastActionTimeRef = useRef<number>(0);
+  const lastFingerYRef = useRef<number | null>(null);
+  const lastMotionWidthRef = useRef<number | null>(null);
+
   const startKinetic = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -65,6 +71,8 @@ export function useAirKinetic(actions: KineticActions) {
     videoRef.current = null;
     canvasRef.current = null;
     prevFrameRef.current = null;
+    lastFingerYRef.current = null;
+    lastMotionWidthRef.current = null;
     setIsActive(false);
     setDetectedGesture(null);
     toast.info("Air & Eye Kinetic mode turned OFF.");
@@ -93,20 +101,29 @@ export function useAirKinetic(actions: KineticActions) {
         let topMotionY = 0;
         let topPixelCount = 0;
         let lowerMotionX = 0;
+        let lowerMotionY = 0;
         let lowerPixelCount = 0;
         let totalLuminanceChange = 0;
 
-        for (let y = 0; y < 120; y += 4) {
-          for (let x = 0; x < 160; x += 4) {
+        let minX = 160, maxX = 0;
+        let colHits = new Array(160).fill(0);
+
+        for (let y = 0; y < 120; y += 3) {
+          for (let x = 0; x < 160; x += 3) {
             const idx = (y * 160 + x) * 4;
             const diff = Math.abs(data[idx] - prev[idx]) + Math.abs(data[idx + 1] - prev[idx + 1]);
 
-            if (diff > 50) {
-              if (y < 45) {
+            if (diff > 45) {
+              colHits[x]++;
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+
+              if (y < 40) {
                 topMotionY += y;
                 topPixelCount++;
               } else {
                 lowerMotionX += x;
+                lowerMotionY += y;
                 lowerPixelCount++;
               }
               totalLuminanceChange += diff;
@@ -115,44 +132,73 @@ export function useAirKinetic(actions: KineticActions) {
         }
 
         const now = Date.now();
-        const canAct = now - lastActionTimeRef.current > 1200;
+        const canTriggerMajor = now - lastActionTimeRef.current > 900;
 
-        // 1. Head Nod Detection (Top motion centroid dips)
-        if (topPixelCount > 40 && canAct) {
-          const avgY = topMotionY / topPixelCount;
-          if (avgY > 24) {
-            setDetectedGesture("↕️ Head Nod (Scroll Down)");
-            lastActionTimeRef.current = now;
-            actionsRef.current.onScrollDown?.()
+        // 1. ✌️ Selfie Two-Finger Pose (Victory Sign -> New Chat Switch)
+        // Detects two distinct vertical peaks with a gap in between
+        let peak1 = -1, peak2 = -1;
+        for (let c = 25; c < 135; c += 5) {
+          if (colHits[c] > 5) {
+            if (peak1 === -1) peak1 = c;
+            else if (Math.abs(c - peak1) > 18 && peak2 === -1) peak2 = c;
           }
         }
 
-        // 2. Air Swipe or Open Palm (Lower motion centroid)
-        if (lowerPixelCount > 75 && canAct) {
-          const avgX = lowerMotionX / lowerPixelCount;
-          if (avgX < 45) {
-            setDetectedGesture("👋 Air Swipe (New Chat)");
-            lastActionTimeRef.current = now;
-            actionsRef.current.NewChat?.();
-          } else if (avgX > 115) {
-            setDetectedGesture("✌️ Victory Sign (Read Aloud)");
-            lastActionTimeRef.current = now;
-            actionsRef.current.ReadAloud?.();
-          } else {
-            setDetectedGesture("✋ Open Palm (Scroll / Continue)");
-            lastActionTimeRef.current = now;
-            actionsRef.current.ScrollDown?.();
-          }
+        if (peak1 !== -1 && peak2 !== -1 && canTriggerMajor && lowerPixelCount > 30 && lowerPixelCount < 180) {
+          setDetectedGesture("✌️ Selfie Two-Finger (New Chat Switch)");
+          lastActionTimeRef.current = now;
+          actionsRef.current.onNewChat?.();
         }
 
-        // 3. Eye Blink / Rapid micro luminance
-        if (totalLuminanceChange > 4500 && topPixelCount > 15 && topPixelCount < 60) {
+        // 2. ☝️ Smooth Continuous Finger Move (Up/Down Realtime Scroll)
+        if (lowerPixelCount > 25 && lowerPixelCount < 220) {
+          const currentFingerY = lowerMotionY / lowerPixelCount;
+          if (lastFingerYRef.current !== null) {
+            const deltaY = currentFingerY - lastFingerYRef.current;
+            if (Math.abs(deltaY) > 2) {
+              const scrollSpeed = deltaY * 9;
+              actionsRef.current.onSmoothScroll?.(scrollSpeed);
+              setDetectedGesture(deltaY > 0 ? "👇 Finger Move (Scroll Down)" : "👆 Finger Move (Scroll Up)");
+            }
+          }
+          lastFingerYRef.current = currentFingerY;
+        } else {
+          lastFingerYRef.current = null;
+        }
+
+        // 3. 👐 Zoom In / Zoom Out (Spread / Pinch Width Tracking)
+        if (maxX > minX && (maxX - minX) > 20 && canTriggerMajor) {
+          const currentWidth = maxX - minX;
+          if (lastMotionWidthRef.current !== null) {
+            const widthDiff = currentWidth - lastMotionWidthRef.current;
+            if (widthDiff > 35) {
+              setDetectedGesture("🔍 Spread (Zoom In)");
+              lastActionTimeRef.current = now;
+              actionsRef.current.onZoomIn?.();
+            } else if (widthDiff < -35) {
+              setDetectedGesture("🔎 Pinch (Zoom Out)");
+              lastActionTimeRef.current = now;
+              actionsRef.current.onZoomOut?.();
+            }
+          }
+          lastMotionWidthRef.current = currentWidth;
+        }
+
+        // 4. ✋ Open Palm (Emergency Stop)
+        if (lowerPixelCount > 280 && canTriggerMajor) {
+          setDetectedGesture("✋ Open Palm (Emergency Stop)");
+          lastActionTimeRef.current = now;
+          actionsRef.current.onStop?.();
+        }
+
+        // 5. 😉 Double Blink (Send / Trigger)
+        if (totalLuminanceChange > 4200 && topPixelCount > 15 && topPixelCount < 70) {
           blinkCounterRef.current++;
-          if (blinkCounterRef.current >= 2 && canAct) {
+          if (blinkCounterRef.current >= 2 && canTriggerMajor) {
             setDetectedGesture("😉 Double Blink (Send / Trigger)");
             blinkCounterRef.current = 0;
             lastActionTimeRef.current = now;
-            actions.onSend?.();
+            actionsRef.current.onSend?.();
           }
         } else {
           blinkCounterRef.current = 0;
@@ -168,8 +214,7 @@ export function useAirKinetic(actions: KineticActions) {
     return () => {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
-  
-    }, [isActive]);
+  }, [isActive]);
 
   return {
     isActive,
