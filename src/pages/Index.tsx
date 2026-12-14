@@ -252,14 +252,22 @@ const Index = () => {
     setIsGeneratingImage(false);
   };
 
-    // 👁️ Real Air Gesture & Eye/Head Kinetic Engine
+        // 👁️ Real Air Gesture & Eye/Head Kinetic Engine
   const ttsPlayer = useTTSPlayer();
-  const { isActive: isKineticActive, detectedGesture, toggleKinetic } = useAirKinetic({
+  const { 
+    isActive: isKineticActive, 
+    detectedGesture, 
+    toggleKinetic,
+    cursorPos: kineticCursorPos,
+    isPinching: isKineticPinching,
+    isHolding: isKineticHolding
+  } = useAirKinetic({
     onSmoothScroll: (deltaY: number) => {
       if (scrollAreaRef.current) {
         scrollAreaRef.current.scrollBy({ top: deltaY, behavior: 'auto' });
       }
     },
+    
     onScrollDown: () => {
       if (scrollAreaRef.current) {
         scrollAreaRef.current.scrollBy({ top: 280, behavior: 'smooth' });
@@ -1477,11 +1485,14 @@ Instructions:
               {/* TTS Read-Aloud Header Player */}
               <ReadAloudHeaderPlayer />
 
-              {/* 👁️ Air & Eye Tracking Cyber HUD */}
+             {/* 👁️ Touchless Air Arrow Cursor & Spatial HUD */}
               <KineticHUD 
                 isActive={isKineticActive} 
                 detectedGesture={detectedGesture} 
                 onToggle={toggleKinetic} 
+                cursorPos={kineticCursorPos}
+                isPinching={isKineticPinching}
+                isHolding={isKineticHolding}
               />
 
               {/* Pinned Messages Bar */}
