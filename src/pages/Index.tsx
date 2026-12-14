@@ -285,7 +285,7 @@ const Index = () => {
       if (ttsPlayer.isActive) {
         ttsPlayer.toggle();
       } else if (messages.length > 0) {
-        const lastAiMsg = [...messages].reverse().find(m => !m.is_User);
+        const lastAiMsg = [...messages].reverse().find(m => !m.is_user);
         if (lastAiMsg?.content) {
           ttsPlayer.play(lastAiMsg.content, { title: "Air Gesture Voice Playback" });
         }
