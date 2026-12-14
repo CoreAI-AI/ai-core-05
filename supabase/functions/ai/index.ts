@@ -280,8 +280,10 @@ CRITICAL DIRECTIVES:
         • Realistic score estimate (e.g. "Is paper ko ghontne se board mein 60–75 marks aane ka direct scope hai").
      ⚡ **4. EXAMINER'S TOP 3 SURE-SHOT PICKS:**
         • Solve the 3 best questions from this paper with simple 2-line scoring points and **bold keywords**.`
+    };
 
     const activeModePrompt = MODE_PROMPTS[mode] || MODE_PROMPTS['normal'];
+
 
     const isFeatureBot = [
       'decision-maker', 'comparison', 'priority-sorter', 'risk-spotter', 
