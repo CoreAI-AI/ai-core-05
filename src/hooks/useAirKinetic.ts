@@ -34,7 +34,12 @@ export function useAirKinetic(actions: KineticActions) {
   const startKinetic = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
+        video: { 
+          facingMode: "user", 
+          width: { ideal: 320 }, 
+          height: { ideal: 240 },
+          frameRate: { ideal: 30, min: 24 } 
+        },
         audio: false,
       });
 
@@ -108,17 +113,19 @@ export function useAirKinetic(actions: KineticActions) {
         let minX = 160, maxX = 0;
         let colHits = new Array(160).fill(0);
 
-        for (let y = 0; y < 120; y += 3) {
-          for (let x = 0; x < 160; x += 3) {
+                // 2px micro-sampling for zero-lag instant detection
+        for (let y = 0; y < 120; y += 2) {
+          for (let x = 0; x < 160; x += 2) {
             const idx = (y * 160 + x) * 4;
             const diff = Math.abs(data[idx] - prev[idx]) + Math.abs(data[idx + 1] - prev[idx + 1]);
 
-            if (diff > 45) {
+            // Highly sensitive threshold (28 instead of 45)
+            if (diff > 28) {
               colHits[x]++;
               if (x < minX) minX = x;
               if (x > maxX) maxX = x;
 
-              if (y < 40) {
+              if (y < 42) {
                 topMotionY += y;
                 topPixelCount++;
               } else {
@@ -132,31 +139,32 @@ export function useAirKinetic(actions: KineticActions) {
         }
 
         const now = Date.now();
-        const canTriggerMajor = now - lastActionTimeRef.current > 900;
+        // Fast cooldown (450ms instead of 900ms) for snappy response
+        const canTriggerMajor = now - lastActionTimeRef.current > 450;
 
-        // 1. ✌️ Selfie Two-Finger Pose (Victory Sign -> New Chat Switch)
-        // Detects two distinct vertical peaks with a gap in between
+        // 1. ✌️ Selfie Two-Finger Pose (Instant New Chat Switch)
         let peak1 = -1, peak2 = -1;
-        for (let c = 25; c < 135; c += 5) {
-          if (colHits[c] > 5) {
+        for (let c = 20; c < 140; c += 4) {
+          if (colHits[c] > 3) {
             if (peak1 === -1) peak1 = c;
-            else if (Math.abs(c - peak1) > 18 && peak2 === -1) peak2 = c;
+            else if (Math.abs(c - peak1) > 14 && peak2 === -1) peak2 = c;
           }
         }
 
-        if (peak1 !== -1 && peak2 !== -1 && canTriggerMajor && lowerPixelCount > 30 && lowerPixelCount < 180) {
+        if (peak1 !== -1 && peak2 !== -1 && canTriggerMajor && lowerPixelCount > 20 && lowerPixelCount < 260) {
           setDetectedGesture("✌️ Selfie Two-Finger (New Chat Switch)");
           lastActionTimeRef.current = now;
           actionsRef.current.onNewChat?.();
         }
 
-        // 2. ☝️ Smooth Continuous Finger Move (Up/Down Realtime Scroll)
-        if (lowerPixelCount > 25 && lowerPixelCount < 220) {
+        // 2. ☝️ Rapid Real-time Finger Move (High Sensitivity Scroll)
+        if (lowerPixelCount > 15 && lowerPixelCount < 300) {
           const currentFingerY = lowerMotionY / lowerPixelCount;
           if (lastFingerYRef.current !== null) {
             const deltaY = currentFingerY - lastFingerYRef.current;
-            if (Math.abs(deltaY) > 2) {
-              const scrollSpeed = deltaY * 9;
+            if (Math.abs(deltaY) > 1.2) {
+              // 18x acceleration multiplier for ultra-fast response
+              const scrollSpeed = deltaY * 18;
               actionsRef.current.onSmoothScroll?.(scrollSpeed);
               setDetectedGesture(deltaY > 0 ? "👇 Finger Move (Scroll Down)" : "👆 Finger Move (Scroll Up)");
             }
@@ -166,16 +174,16 @@ export function useAirKinetic(actions: KineticActions) {
           lastFingerYRef.current = null;
         }
 
-        // 3. 👐 Zoom In / Zoom Out (Spread / Pinch Width Tracking)
-        if (maxX > minX && (maxX - minX) > 20 && canTriggerMajor) {
+        // 3. 👐 Zoom In / Zoom Out (Snappy Spread / Pinch Tracking)
+        if (maxX > minX && (maxX - minX) > 15 && canTriggerMajor) {
           const currentWidth = maxX - minX;
           if (lastMotionWidthRef.current !== null) {
             const widthDiff = currentWidth - lastMotionWidthRef.current;
-            if (widthDiff > 35) {
+            if (widthDiff > 24) {
               setDetectedGesture("🔍 Spread (Zoom In)");
               lastActionTimeRef.current = now;
               actionsRef.current.onZoomIn?.();
-            } else if (widthDiff < -35) {
+            } else if (widthDiff < -24) {
               setDetectedGesture("🔎 Pinch (Zoom Out)");
               lastActionTimeRef.current = now;
               actionsRef.current.onZoomOut?.();
