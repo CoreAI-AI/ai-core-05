@@ -277,9 +277,8 @@ const Index = () => {
       toast.success("🔎 Zoom Out gesture detected");
     },
     onStop: handleStopGeneration,
-    onNewChat: () => {
+        onNewChat: () => {
       startNewChat();
-      toast.success("✌️ Selfie Pose: New Chat Switched!");
     },
     onReadAloud: () => {
       if (ttsPlayer.isActive) {
