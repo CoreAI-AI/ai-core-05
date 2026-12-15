@@ -162,30 +162,34 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
       }
     }
 
-    // ⚡ 9. DIRECT ASK COMMAND ("poocho...", "sawaal...")
-    const directAskPatterns = [
-      /^(?:poocho|sawaal|saval|ask)\s*[:\s]\s*(.+)$/i,
-    ];
-
-    for (const pattern of directAskPatterns) {
-      const match = commandText.match(pattern);
-      if (match && match[1]) {
-        const query = match[1].trim();
-        toast.success(`⚡ Asking: "${query}"`);
-        actionsRef.current.onTypeAndSend?.(query);
-        speakVoice(isHindi ? "Sawaal bhej diya." : "Question sent.", lang);
-        return;
-      }
-    }
-
-    // Default: Agar awake state mein bola hai, chatbox mein type kar dega
-    if (commandText.length > 2) {
-      actionsRef.current.onType?.(commandText);
-      speakVoice(isHindi ? "Likh diya." : "Typed.", lang);
+        // ⚡ 9. UNIVERSAL INTELLIGENCE: Aap jo bhi sawaal ya baat bolein, seedha bhej dega!
+    if (commandText.length > 1) {
+      toast.success(`⚡ Asking CoreAI: "${commandText}"`);
+      actionsRef.current.onTypeAndSend?.(commandText);
+      speakVoice(isHindi ? "Sawaal bhej diya hai, main abhi answer check karta hoon." : "Asking CoreAI now, checking the response.", lang);
+      return;
     }
   }, [speakVoice]);
 
-  // 👂 Parse Incoming Speech (Wake Word + Command Processing)
+  // 🔔 Sleek Futuristic Audio Chime on Wake Word
+  const playWakeTone = useCallback(() => {
+    try {
+      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+      osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.12); // A5
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+    } catch (_) {}
+  }, []);
+
+  // 👂 Parse Incoming Speech (Wake Word + Universal Recognition)
   const parseAndExecute = useCallback((rawTranscript: string) => {
     // Agar CoreAI khud bol raha hai, toh apni aawaz ko ignore karein
     if (isSpeakingRef.current) return;
@@ -201,23 +205,22 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
     const hasWakeWord = wakeWordRegex.test(lower);
 
     if (hasWakeWord) {
-      // Clean wake word from text to check if command is attached
+      playWakeTone();
       const remaining = lower.replace(wakeWordRegex, "").trim();
 
       if (remaining.length > 2) {
-        // Example: User said "CoreAI new chat pe jao" in one breath
+        // Example: User said "CoreAI photosynthesis kya hai" in one breath
         executeCommand(remaining);
       } else {
-        // Example: User only said "CoreAI"
+        // Example: User said "CoreAI"
         setIsAwake(true);
         const lang = detectLanguage(text);
-        speakVoice(lang === "hi" ? "Haan boliye?" : "Yes, I'm listening.", lang);
+        speakVoice(lang === "hi" ? "Haan boliye?" : "Yes, listening.", lang);
 
-        // Keep awake for 10 seconds waiting for user's command
         if (awakeTimeoutRef.current) clearTimeout(awakeTimeoutRef.current);
         awakeTimeoutRef.current = setTimeout(() => {
           setIsAwake(false);
-        }, 10000);
+        }, 12000);
       }
       return;
     }
