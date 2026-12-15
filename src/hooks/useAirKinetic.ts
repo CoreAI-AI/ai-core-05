@@ -152,17 +152,11 @@ export function useAirKinetic(actions: KineticActions) {
       const data = frame.data;
       const prev = prevFrameRef.current;
 
-      if (prev) {
+     if (prev) {
         let totalMotionPoints = 0;
-        let highestMotionY = 120;
-        let topMotionSumX = 0;
-        let topMotionSumY = 0;
-        let topMotionCount = 0;
-
         let totalMotionSumY = 0;
-
-                // ⚡ Zero-Lag Wide-Angle Motion Physics (Full-Frame Natural Head, Eye & Hand Detection)
         let totalMotionSumX = 0;
+
         for (let y = 0; y < 120; y += 2) {
           for (let x = 0; x < 160; x += 2) {
             const idx = (y * 160 + x) * 4;
