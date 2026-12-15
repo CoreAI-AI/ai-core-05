@@ -1728,7 +1728,7 @@ Instructions:
                       ⚡ {usageLimits.remaining}/{usageLimits.DAILY_CHAT_LIMIT} free chats left today
                     </p>
                   )}
-                  <ChatInput 
+                <ChatInput 
                     onSendMessage={handleSendMessage} 
                     disabled={isLoading} 
                     isGenerating={isLoading}
@@ -1742,11 +1742,11 @@ Instructions:
                     onCancelEdit={() => setEditingMessage(null)} 
                     onTypingChange={setIsUserTyping}
                     isPremium={isPremium} 
-                     onModelChange={setSelectedModel} 
-                    thinkModeActive={thinkModeActive}
-                    onToggleThinkMode={() => setThinkModeActive(prev => !prev)}
+                    onModelChange={setSelectedModel} 
                     isKineticActive={isKineticActive}
                     onToggleKinetic={toggleKinetic}
+                    isJarvisActive={isJarvisActive}
+                    onToggleJarvis={toggleJarvis}
                   />
                 </div>
               </div>
