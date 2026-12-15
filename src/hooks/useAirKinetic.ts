@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { toast } from "sonner";
 
 export interface KineticActions {
   onScrollDown?: () => void;
@@ -15,9 +16,6 @@ export interface KineticActions {
 export function useAirKinetic(actions: KineticActions) {
   const [isActive, setIsActive] = useState(false);
   const [detectedGesture, setDetectedGesture] = useState<string | null>(null);
-  const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
-  const [isPinching, setIsPinching] = useState(false);
-  const [isHolding, setIsHolding] = useState(false);
 
   const actionsRef = useRef<KineticActions>(actions);
   useEffect(() => {
@@ -30,49 +28,11 @@ export function useAirKinetic(actions: KineticActions) {
   const streamRef = useRef<MediaStream | null>(null);
   const prevFrameRef = useRef<Uint8ClampedArray | null>(null);
 
- // Precision Smoothing Coordinates
-  const currentPosRef = useRef<{ x: number; y: number }>({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
-  const lastFingertipYRef = useRef<number | null>(null);
-  const lastCenterXRef = useRef<number | null>(null);
-  const noMotionFramesRef = useRef<number>(0);
-  const pinchHoldTimerRef = useRef<number | null>(null);
-  const lastPinchTimeRef = useRef<number>(0);
+  // Motion Tracking & Velocity State
+  const lastCentroidYRef = useRef<number | null>(null);
+  const lastCentroidXRef = useRef<number | null>(null);
   const lastActionTimeRef = useRef<number>(0);
-
-  // 🎯 Real Element Tap & Click Dispatcher
-  const dispatchRealClick = useCallback((x: number, y: number, isDouble = false) => {
-    try {
-      const el = document.elementFromPoint(x, y);
-      if (!el) return;
-
-      const clickable = (el.closest('button, a, input, textarea, select, [role="button"], [tabindex]') || el) as HTMLElement;
-      const opts = { bubbles: true, cancelable: true, clientX: x, clientY: y, view: window };
-
-      clickable.dispatchEvent(new PointerEvent("pointerdown", opts));
-      clickable.dispatchEvent(new MouseEvent("mousedown", opts));
-      clickable.dispatchEvent(new PointerEvent("pointerup", opts));
-      clickable.dispatchEvent(new MouseEvent("mouseup", opts));
-      clickable.dispatchEvent(new MouseEvent("click", opts));
-
-      if (isDouble) {
-        clickable.dispatchEvent(new MouseEvent("dblclick", opts));
-      }
-
-      clickable.focus?.();
-      if (typeof clickable.click === "function") {
-        clickable.click();
-      }
-
-      // Visual & Haptic Feedback
-      setIsPinching(true);
-      setTimeout(() => setIsPinching(false), 240);
-      if ("vibrate" in navigator) {
-        navigator.vibrate?.(20);
-      }
-    } catch (e) {
-      console.error("Virtual click dispatch error:", e);
-    }
-  }, []);
+  const motionHistoryRef = useRef<Array<{ x: number; y: number; time: number }>>([]);
 
   const startKinetic = useCallback(async () => {
     try {
@@ -81,17 +41,43 @@ export function useAirKinetic(actions: KineticActions) {
           facingMode: "user", 
           width: { ideal: 320 }, 
           height: { ideal: 240 },
-          frameRate: { ideal: 30, min: 24 } 
+          frameRate: { ideal: 30, min: 20 } 
         },
         audio: false,
       });
 
       streamRef.current = stream;
+
+      // 📱 Mobile & Desktop Safe Video Element Setup
       const video = document.createElement("video");
-      video.srcObject = stream;
+      video.setAttribute("autoplay", "true");
+      video.setAttribute("playsinline", "true");
+      video.setAttribute("muted", "true");
       video.playsInline = true;
       video.muted = true;
-      await video.play();
+      video.autoplay = true;
+      video.style.position = "fixed";
+      video.style.width = "1px";
+      video.style.height = "1px";
+      video.style.opacity = "0.01";
+      video.style.pointerEvents = "none";
+      video.style.zIndex = "-999";
+      document.body.appendChild(video);
+
+      video.srcObject = stream;
+
+      // Ensure stream is playing before processing
+      await new Promise<void>((resolve) => {
+        if (video.readyState >= 2) {
+          resolve();
+        } else {
+          video.onloadedmetadata = () => {
+            video.play().then(() => resolve()).catch(() => resolve());
+          };
+          setTimeout(resolve, 800);
+        }
+      });
+      await video.play().catch(() => {});
       videoRef.current = video;
 
       const canvas = document.createElement("canvas");
@@ -99,11 +85,12 @@ export function useAirKinetic(actions: KineticActions) {
       canvas.height = 120;
       canvasRef.current = canvas;
 
-     currentPosRef.current = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-      setCursorPos(null); // Jab tak finger camera ke aage na aaye, cursor gayab rahega
       setIsActive(true);
+      toast.success("✋ Kinetic Hand Control ON: Hawa mein haath se scroll aur chat control karein", { duration: 3500 });
+      if ("vibrate" in navigator) navigator.vibrate?.(40);
     } catch (err) {
-      console.error("Camera access denied:", err);
+      console.error("Camera access error:", err);
+      toast.error("Camera access allow karein Kinetic gestures chalane ke liye.");
       setIsActive(false);
     }
   }, []);
@@ -115,22 +102,20 @@ export function useAirKinetic(actions: KineticActions) {
     }
     if (animFrameRef.current) {
       cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = null;
     }
-    if (pinchHoldTimerRef.current) {
-      clearTimeout(pinchHoldTimerRef.current);
-      pinchHoldTimerRef.current = null;
+    if (videoRef.current && videoRef.current.parentNode) {
+      videoRef.current.parentNode.removeChild(videoRef.current);
+      videoRef.current = null;
     }
-    videoRef.current = null;
     canvasRef.current = null;
     prevFrameRef.current = null;
+    lastCentroidYRef.current = null;
+    lastCentroidXRef.current = null;
+    motionHistoryRef.current = [];
     setIsActive(false);
-    setCursorPos(null);
-    setIsPinching(false);
-    setIsHolding(false);
     setDetectedGesture(null);
-    lastFingertipYRef.current = null;
-    lastCenterXRef.current = null;
-    noMotionFramesRef.current = 0;
+    toast.info("✋ Kinetic Hand Control Turned OFF");
   }, []);
 
   useEffect(() => {
@@ -152,62 +137,89 @@ export function useAirKinetic(actions: KineticActions) {
       const data = frame.data;
       const prev = prevFrameRef.current;
 
-     if (prev) {
-        let totalMotionPoints = 0;
-        let totalMotionSumY = 0;
-        let totalMotionSumX = 0;
+      if (prev) {
+        let activePoints = 0;
+        let sumX = 0;
+        let sumY = 0;
 
-        for (let y = 0; y < 120; y += 2) {
-          for (let x = 0; x < 160; x += 2) {
+        // Sample pixels with high-pass threshold to eliminate camera sensor grain
+        for (let y = 4; y < 116; y += 2) {
+          for (let x = 4; x < 156; x += 2) {
             const idx = (y * 160 + x) * 4;
-            const diff = Math.abs(data[idx] - prev[idx]) + Math.abs(data[idx + 1] - prev[idx + 1]);
+            const diffR = Math.abs(data[idx] - prev[idx]);
+            const diffG = Math.abs(data[idx + 1] - prev[idx + 1]);
+            const diffB = Math.abs(data[idx + 2] - prev[idx + 2]);
+            const totalDiff = diffR + diffG + diffB;
 
-            // Low sensitivity gate: Camera ke paas aane ki zaroorat nahi, door se bhi detect karega
-            if (diff > 18) {
-              totalMotionPoints++;
-              totalMotionSumX += x;
-              totalMotionSumY += y;
+            // Genuine hand movement creates high luminance delta
+            if (totalDiff > 42) {
+              activePoints++;
+              sumX += x;
+              sumY += y;
             }
           }
         }
 
         const now = Date.now();
 
-        // 🛑 1. Open Hand / Sudden Freeze Gesture -> Stop Generation
-        if (totalMotionPoints > 320 && now - lastActionTimeRef.current > 500) {
+        // 🛑 1. Open Palm Hold / Sudden Freeze Gesture -> Stop AI
+        if (activePoints > 420 && now - lastActionTimeRef.current > 700) {
           lastActionTimeRef.current = now;
+          setDetectedGesture("STOP");
+          toast.info("🛑 Gesture: AI Response Stopped");
           actionsRef.current.onStop?.();
-        }
+        } 
+        // 🎯 2. Hand Motion Tracking (Filtered above sensor noise)
+        else if (activePoints >= 38) {
+          const cx = sumX / activePoints;
+          const cy = sumY / activePoints;
 
-        // 🎯 2. Instant Fluid Control (Natural head nod, eye tilt, ya hand movement)
-        if (totalMotionPoints >= 16) {
-          const currentMotionY = totalMotionSumY / totalMotionPoints;
-          const currentMotionX = totalMotionSumX / totalMotionPoints;
+          // Track motion over a brief window for smooth physics
+          motionHistoryRef.current.push({ x: cx, y: cy, time: now });
+          if (motionHistoryRef.current.length > 6) {
+            motionHistoryRef.current.shift();
+          }
 
-          // 🌊 Instant Smooth Vertical Scroll (Zero-lag real-time physics)
-          if (lastFingertipYRef.current !== null) {
-            const rawDeltaY = currentMotionY - lastFingertipYRef.current;
-            // Agar sar ya haath thoda sa bhi upar ya neeche hua toh turant bina kisi lag ke scroll
-            if (Math.abs(rawDeltaY) >= 0.75) {
-              const smoothSpeed = rawDeltaY * 18;
-              actionsRef.current.onSmoothScroll?.(smoothSpeed);
+          if (lastCentroidYRef.current !== null && lastCentroidXRef.current !== null) {
+            const deltaY = cy - lastCentroidYRef.current;
+            const deltaX = cx - lastCentroidXRef.current;
+
+            // 🌊 Continuous Smooth Scroll
+            if (Math.abs(deltaY) >= 1.2) {
+              const scrollSpeed = deltaY * 22;
+              actionsRef.current.onSmoothScroll?.(scrollSpeed);
+            }
+
+            // 🚀 Distinct Swipe / Wave Actions (450ms cooldown)
+            if (now - lastActionTimeRef.current > 450) {
+              // ⬆️ Hand Move Up -> Scroll Up
+              if (deltaY < -11 && Math.abs(deltaX) < 18) {
+                lastActionTimeRef.current = now;
+                setDetectedGesture("SCROLL_UP");
+                actionsRef.current.onScrollUp?.();
+              }
+              // ⬇️ Hand Move Down -> Scroll Down
+              else if (deltaY > 11 && Math.abs(deltaX) < 18) {
+                lastActionTimeRef.current = now;
+                setDetectedGesture("SCROLL_DOWN");
+                actionsRef.current.onScrollDown?.();
+              }
+              // ↔️ Hand Swipe Left or Right -> New Chat
+              else if (Math.abs(deltaX) > 22 && Math.abs(deltaY) < 15) {
+                lastActionTimeRef.current = now;
+                setDetectedGesture("NEW_CHAT");
+                actionsRef.current.onNewChat?.();
+              }
             }
           }
-          lastFingertipYRef.current = currentMotionY;
 
-          // ↔️ Fast Horizontal Swipe / Head Turn -> Switch to New Chat
-          if (lastCenterXRef.current !== null && now - lastActionTimeRef.current > 550 && totalMotionPoints < 260) {
-            const deltaX = currentMotionX - lastCenterXRef.current;
-            if (Math.abs(deltaX) > 24) {
-              lastActionTimeRef.current = now;
-              actionsRef.current.onNewChat?.();
-            }
-          }
-          lastCenterXRef.current = currentMotionX;
+          lastCentroidYRef.current = cy;
+          lastCentroidXRef.current = cx;
         } else {
-          // Resting state (jab aap shaant baithte hain)
-          lastFingertipYRef.current = null;
-          lastCenterXRef.current = null;
+          // Hand resting / out of view
+          lastCentroidYRef.current = null;
+          lastCentroidXRef.current = null;
+          motionHistoryRef.current = [];
         }
       }
 
@@ -218,17 +230,19 @@ export function useAirKinetic(actions: KineticActions) {
     animFrameRef.current = requestAnimationFrame(processFrame);
 
     return () => {
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-      if (pinchHoldTimerRef.current) clearTimeout(pinchHoldTimerRef.current);
+      if (animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
     };
-  }, [isActive, dispatchRealClick]);
+  }, [isActive]);
 
   return {
     isActive,
     detectedGesture,
-    cursorPos,
-    isPinching,
-    isHolding,
+    cursorPos: null,
+    isPinching: false,
+    isHolding: false,
     toggleKinetic: isActive ? stopKinetic : startKinetic,
   };
 }
