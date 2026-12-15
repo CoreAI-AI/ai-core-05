@@ -49,6 +49,10 @@ import { haptics } from "@/lib/haptics";
 import { ReadAloudHeaderPlayer } from "@/components/ReadAloudHeaderPlayer";
 import { useTTSPlayer } from "@/hooks/useTTSPlayer";
 import { useVoiceAutopilot } from "@/hooks/useVoiceAutopilot";
+import { useTTSPlayer } from "@/hooks/useTTSPlayer";
+import { useVoiceAutopilot } from "@/hooks/useVoiceAutopilot";
+import { useAirKinetic } from "@/hooks/useAirKinetic";
+import { KineticHUD } from "@/components/KineticHUD";
 import { KineticHUD } from "@/components/KineticHUD";
 import { tryLocalReply, detectSubscriptionIntent } from "@/lib/smallTalk";
 import { getCached, setCached, isCacheable } from "@/lib/aiCache";
@@ -253,13 +257,13 @@ const Index = () => {
   };
 
     // 🎙️ Jarvis Continuous Hands-Free Voice Autopilot Engine (Zero Camera)
+    // 🎙️ 1. Jarvis Continuous Voice Autopilot Engine
   const ttsPlayer = useTTSPlayer();
   const {
-    isActive: isKineticActive,
-    toggleAutopilot: toggleKinetic,
+    isActive: isJarvisActive,
+    toggleAutopilot: toggleJarvis,
   } = useVoiceAutopilot({
     onType: (text: string) => {
-      // Chat input mein text automatically likh dega
       const inputEl = document.querySelector('textarea, input[type="text"]') as HTMLTextAreaElement | HTMLInputElement | null;
       if (inputEl) {
         inputEl.value = text;
@@ -300,15 +304,27 @@ const Index = () => {
         scrollAreaRef.current.scrollBy({ top: -320, behavior: 'smooth' });
       }
     },
-    onToggleThinkMode: () => {
-      setThinkModeActive(prev => !prev);
-    },
-   onToggleSidebar: () => {
+    onToggleSidebar: () => {
       setSidebarCollapsed(prev => !prev);
     }
   });
 
-  const [chatMode, setChatMode] = useState<ModeType>('normal');
+  // ✋ 2. Kinetic Air Gesture Camera Tracking Engine
+  const {
+    isActive: isKineticActive,
+    toggleKinetic,
+  } = useAirKinetic({
+    onSmoothScroll: (deltaY: number) => {
+      if (scrollAreaRef.current) {
+        scrollAreaRef.current.scrollBy({ top: deltaY, behavior: 'auto' });
+      }
+    },
+    onStop: handleStopGeneration,
+    onNewChat: () => {
+      startNewChat();
+      toast.success("✋ Gesture: New Chat");
+    },
+  });
   
   const [pendingSwitch, setPendingSwitch] = useState<{
     targetMode: ModeType;
