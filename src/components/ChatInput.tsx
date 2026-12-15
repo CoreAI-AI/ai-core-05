@@ -13,7 +13,6 @@ import {
   Mic, 
   Plus, 
   Loader2,
-  Brain,
   FileText,
   ChevronDown,
   BookOpen,
@@ -22,8 +21,9 @@ import {
   PiggyBank,
   Globe,
   Square,
-  Eye,
-  Sparkles
+  Hand,
+  Sparkles,
+  Brain
 } from "lucide-react";
 import { toast } from "sonner";
 import { Camera as CapCamera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -57,6 +57,8 @@ interface ChatInputProps {
   onStop?: () => void;
   isKineticActive?: boolean;
   onToggleKinetic?: () => void;
+  isJarvisActive?: boolean;
+  onToggleJarvis?: () => void;
 }
 
 const availableModes: { id: ModeType; label: string; icon: any; color: string }[] = [
@@ -96,13 +98,13 @@ export const ChatInput = memo(({
   editingMessage,
   onCancelEdit,
   onTypingChange,
-  thinkModeActive,
-  onToggleThinkMode,
   hasAttachments,
   isGenerating,
   onStop,
   isKineticActive,
   onToggleKinetic,
+  isJarvisActive,
+  onToggleJarvis,
 }: ChatInputProps) => {
   const [message, setMessage] = useState("");
   const [currentMode, setCurrentMode] = useState<ModeType>("normal");
@@ -300,9 +302,9 @@ export const ChatInput = memo(({
           />
         </div>
 
-        {/* Bottom Ergonomic Action Bar — Single Clean Bar with Safe Mobile Overflow */}
+        {/* Bottom Ergonomic Action Bar — Safe Mobile Overflow without overlap */}
         <div className="flex items-center justify-between gap-1 pt-1 border-t border-border/30 dark:border-white/5">
-          {/* Left Actions: + Menu & Modes Pill (Smooth scroll on mobile, never clips Mic/Send) */}
+          {/* Left Actions: + Menu, Mode Pill, Kinetic, Jarvis */}
           <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 overflow-x-auto scrollbar-none py-0.5 pr-1">
             {/* Attachment Menu (+) */}
             <DropdownMenu>
@@ -311,10 +313,10 @@ export const ChatInput = memo(({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="group h-9 w-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/70 active:scale-90 transition-all duration-200 cursor-pointer shrink-0"
+                  className="group h-8 w-8 sm:h-9 sm:w-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/70 active:scale-90 transition-all duration-200 cursor-pointer shrink-0"
                   title="Attach up to 8 images or files"
                 >
-                  <Plus className="h-5 w-5 stroke-[2.2] transition-transform duration-200 group-hover:rotate-90 group-data-[state=open]:rotate-45" />
+                  <Plus className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.2] transition-transform duration-200 group-hover:rotate-90 group-data-[state=open]:rotate-45" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-56 p-1.5 rounded-2xl bg-popover border border-border/70 shadow-xl z-50">
@@ -340,16 +342,16 @@ export const ChatInput = memo(({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-9 px-2 sm:px-3.5 gap-1.5 sm:gap-2 rounded-full text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground bg-muted/40 hover:bg-muted/70 border border-border/50 transition-all cursor-pointer shrink-0"
+                  className="h-8 sm:h-9 px-2 sm:px-3 gap-1 sm:gap-1.5 rounded-full text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground bg-muted/40 hover:bg-muted/70 border border-border/50 transition-all cursor-pointer shrink-0"
                   title="Change CoreAI Mode"
                 >
                   {activeModeConfig.id === 'normal' ? (
-                    <img src={coreaiLogo} alt="CoreAI" className="h-5 w-5 rounded-full object-contain shrink-0" />
+                    <img src={coreaiLogo} alt="CoreAI" className="h-4 w-4 sm:h-5 sm:w-5 rounded-full object-contain shrink-0" />
                   ) : (
-                    <activeModeConfig.icon className={`h-5 w-5 ${activeModeConfig.color}`} />
+                    <activeModeConfig.icon className={`h-4 w-4 sm:h-5 sm:w-5 ${activeModeConfig.color}`} />
                   )}
-                  <span className="truncate max-w-[80px] sm:max-w-[110px]">{activeModeConfig.label.split(' ')[0]}</span>
-                  <ChevronDown className="h-4 w-4 opacity-70" />
+                  <span className="truncate max-w-[65px] sm:max-w-[90px]">{activeModeConfig.label.split(' ')[0]}</span>
+                  <ChevronDown className="h-3.5 w-3.5 opacity-70" />
                 </Button>
               </DropdownMenuTrigger>
 
@@ -380,57 +382,57 @@ export const ChatInput = memo(({
                 </div>
               </DropdownMenuContent>
             </DropdownMenu>
-            
-            {/* 🧠 DeepSeek / ChatGPT Style "Think" Reasoning Toggle Button */}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onToggleThinkMode}
-              className={`h-9 px-3 gap-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer shrink-0 border select-none ${
-                thinkModeActive
-                  ? "bg-purple-950/80 text-purple-200 dark:bg-purple-900/40 dark:text-purple-300 border-purple-500/60 shadow-[0_0_15px_-2px_rgba(168,85,247,0.4)] active:scale-95"
-                  : "bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border-border/60 active:scale-95"
-              }`}
-              title={thinkModeActive ? "Think Mode Active (Deep reasoning ON)" : "Turn ON Think Mode (Deep reasoning like DeepSeek R1)"}
-            >
-              <div className="relative flex items-center justify-center">
-                <Brain className={`h-4 w-4 transition-colors ${
-                  thinkModeActive ? "text-purple-400 dark:text-purple-300 animate-pulse" : "text-muted-foreground"
-                }`} />
-                {thinkModeActive && (
-                  <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-purple-400 animate-ping" />
-                )}
-              </div>
-              <span className="font-medium">Think</span>
-              {thinkModeActive && (
-                <span className="h-1.5 w-1.5 rounded-full bg-purple-400" />
-              )}
-            </Button>
 
-                        {/* 🎙️ Jarvis Voice Autopilot Toggle (100% Hands-Free, Zero Camera) */}
+            {/* ✋ 1. Kinetic Air Gesture Toggle Button (Zero Touch Hands-Free) */}
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={onToggleKinetic}
-              className={`h-9 px-3 gap-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer shrink-0 border select-none ${
+              className={`h-8 sm:h-9 px-2 sm:px-3 gap-1 sm:gap-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer shrink-0 border select-none ${
                 isKineticActive
+                  ? "bg-cyan-950/80 text-cyan-200 dark:bg-cyan-900/40 dark:text-cyan-300 border-cyan-500/60 shadow-[0_0_15px_-2px_rgba(6,182,212,0.5)] active:scale-95"
+                  : "bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border-border/60 active:scale-95"
+              }`}
+              title="Kinetic Air Gesture Control (Camera-Based Hands-Free)"
+            >
+              <div className="relative flex items-center justify-center">
+                <Hand className={`h-3.5 w-3.5 sm:h-4 sm:w-4 transition-colors ${
+                  isKineticActive ? "text-cyan-400 animate-pulse" : "text-muted-foreground"
+                }`} />
+                {isKineticActive && (
+                  <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-cyan-400 animate-ping" />
+                )}
+              </div>
+              <span className="font-medium text-xs sm:text-sm">Kinetic</span>
+              {isKineticActive && (
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+              )}
+            </Button>
+
+            {/* 🎙️ 2. Jarvis Voice Autopilot Toggle Button (Right beside Kinetic) */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onToggleJarvis}
+              className={`h-8 sm:h-9 px-2 sm:px-3 gap-1 sm:gap-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer shrink-0 border select-none ${
+                isJarvisActive
                   ? "bg-emerald-950/80 text-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-500/60 shadow-[0_0_15px_-2px_rgba(16,185,129,0.5)] active:scale-95"
                   : "bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border-border/60 active:scale-95"
               }`}
-              title="Jarvis Voice Autopilot (Continuous Hands-Free Control)"
+              title="Jarvis Voice Autopilot (Universal Voice Assistant)"
             >
               <div className="relative flex items-center justify-center">
-                <Sparkles className={`h-4 w-4 transition-colors ${
-                  isKineticActive ? "text-emerald-400 animate-spin" : "text-muted-foreground"
+                <Sparkles className={`h-3.5 w-3.5 sm:h-4 sm:w-4 transition-colors ${
+                  isJarvisActive ? "text-emerald-400 animate-spin" : "text-muted-foreground"
                 }`} />
-                {isKineticActive && (
+                {isJarvisActive && (
                   <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
                 )}
               </div>
-              <span className="font-medium">{isKineticActive ? "Jarvis: ON" : "Jarvis"}</span>
-              {isKineticActive && (
+              <span className="font-medium text-xs sm:text-sm">Jarvis</span>
+              {isJarvisActive && (
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
               )}
             </Button>
@@ -444,7 +446,7 @@ export const ChatInput = memo(({
               size="icon"
               onClick={handleVoiceRecording}
               disabled={disabled || transcribing}
-              className={`h-9 w-9 rounded-full shrink-0 transition-all duration-300 relative ${
+              className={`h-8 w-8 sm:h-9 sm:w-9 rounded-full shrink-0 transition-all duration-300 relative ${
                 isRecording
                   ? 'bg-emerald-500/20 text-emerald-500 ring-2 ring-emerald-500/60 ring-offset-2 ring-offset-background animate-pulse scale-105'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/70 active:scale-95'
@@ -454,7 +456,7 @@ export const ChatInput = memo(({
               {transcribing ? (
                 <Loader2 className="h-4 w-4 animate-spin text-primary" />
               ) : (
-                <Mic className={`h-5 w-5 transition-transform duration-200 ${isRecording ? 'scale-110' : ''}`} />
+                <Mic className={`h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-200 ${isRecording ? 'scale-110' : ''}`} />
               )}
             </Button>
 
@@ -462,7 +464,7 @@ export const ChatInput = memo(({
               <Button
                 type="button"
                 onClick={onStop}
-                className="h-9 w-9 rounded-full p-0 bg-foreground text-background hover:opacity-90 flex items-center justify-center shrink-0 shadow-md cursor-pointer active:scale-95 transition-all"
+                className="h-8 w-8 sm:h-9 sm:w-9 rounded-full p-0 bg-foreground text-background hover:opacity-90 flex items-center justify-center shrink-0 shadow-md cursor-pointer active:scale-95 transition-all"
                 title="Stop generating"
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
@@ -472,7 +474,7 @@ export const ChatInput = memo(({
                 type="button"
                 onClick={() => handleSubmit()}
                 disabled={(!message.trim() && !hasAttachments) || disabled}
-                className={`h-9 w-9 rounded-full p-0 transition-all duration-200 flex items-center justify-center shrink-0 shadow-xs ${
+                className={`h-8 w-8 sm:h-9 sm:w-9 rounded-full p-0 transition-all duration-200 flex items-center justify-center shrink-0 shadow-xs ${
                   disabled
                     ? "bg-muted/50 text-muted-foreground/30 cursor-wait scale-95"
                     : (message.trim() || hasAttachments)
@@ -484,7 +486,7 @@ export const ChatInput = memo(({
                 {disabled ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <ArrowUp className="h-5 w-5 stroke-[2.5] transition-transform duration-150 active:translate-y-0.5" />
+                  <ArrowUp className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.5] transition-transform duration-150 active:translate-y-0.5" />
                 )}
               </Button>
             )}
