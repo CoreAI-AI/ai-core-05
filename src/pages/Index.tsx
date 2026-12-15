@@ -49,10 +49,7 @@ import { haptics } from "@/lib/haptics";
 import { ReadAloudHeaderPlayer } from "@/components/ReadAloudHeaderPlayer";
 import { useTTSPlayer } from "@/hooks/useTTSPlayer";
 import { useVoiceAutopilot } from "@/hooks/useVoiceAutopilot";
-import { useTTSPlayer } from "@/hooks/useTTSPlayer";
-import { useVoiceAutopilot } from "@/hooks/useVoiceAutopilot";
 import { useAirKinetic } from "@/hooks/useAirKinetic";
-import { KineticHUD } from "@/components/KineticHUD";
 import { KineticHUD } from "@/components/KineticHUD";
 import { tryLocalReply, detectSubscriptionIntent } from "@/lib/smallTalk";
 import { getCached, setCached, isCacheable } from "@/lib/aiCache";
@@ -309,7 +306,7 @@ const Index = () => {
     }
   });
 
-  // ✋ 2. Kinetic Air Gesture Camera Tracking Engine
+    // ✋ 2. Kinetic Air Gesture Camera Tracking Engine
   const {
     isActive: isKineticActive,
     toggleKinetic,
@@ -325,6 +322,8 @@ const Index = () => {
       toast.success("✋ Gesture: New Chat");
     },
   });
+
+  const [chatMode, setChatMode] = useState<ModeType>('normal');
   
   const [pendingSwitch, setPendingSwitch] = useState<{
     targetMode: ModeType;
