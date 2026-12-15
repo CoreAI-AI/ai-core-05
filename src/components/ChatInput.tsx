@@ -22,7 +22,8 @@ import {
   PiggyBank,
   Globe,
   Square,
-  Eye
+  Eye,
+  Sparkles
 } from "lucide-react";
 import { toast } from "sonner";
 import { Camera as CapCamera, CameraResultType, CameraSource } from '@capacitor/camera';
