@@ -29,7 +29,7 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
     actionsRef.current = actions;
   });
 
-  // 🔊 Two-Way Voice Synthesizer (Anti-Echo: CoreAI bolte waqt mic ignore karega)
+    // 🎀 Sweet & Crystal-Clear Natural Girl Voice Engine
   const speakVoice = useCallback((text: string, langHint: "hi" | "en" = "hi") => {
     if (!("speechSynthesis" in window)) return;
 
@@ -38,19 +38,36 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
       isSpeakingRef.current = true;
 
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 1.05;
-      utterance.pitch = 1.0;
+      // 🎵 Girl Voice Acoustics: Pitch 1.18 = Sweet Female Tone, Rate 0.98 = Clear Articulation
+      utterance.pitch = 1.18;
+      utterance.rate = 0.98;
 
-      // Select natural Hindi/English voice
       const voices = window.speechSynthesis.getVoices();
+      let girlVoice: SpeechSynthesisVoice | null = null;
+
       if (langHint === "hi") {
         utterance.lang = "hi-IN";
-        const hiVoice = voices.find(v => v.lang.includes("hi") || v.name.toLowerCase().includes("hindi") || v.name.toLowerCase().includes("india"));
-        if (hiVoice) utterance.voice = hiVoice;
+        // 1. Prioritize Hindi Natural Female/Girl Voices (Swara, Kalpana, Aditi, Google hi-IN)
+        girlVoice = voices.find(v => 
+          v.lang.toLowerCase().includes("hi") && 
+          /swara|kalpana|aditi|female|woman|girl|natural/i.test(v.name)
+        ) || voices.find(v => 
+          v.lang.toLowerCase().includes("hi") && !/hemant|madhav|male|david/i.test(v.name)
+        ) || voices.find(v => 
+          /neerja|heera/i.test(v.name) // Natural Indian English Female fallback
+        ) || voices.find(v => v.lang.toLowerCase().includes("hi")) || null;
       } else {
-        utterance.lang = "en-US";
-        const enVoice = voices.find(v => v.lang.includes("en-US") || v.lang.includes("en-IN"));
-        if (enVoice) utterance.voice = enVoice;
+        utterance.lang = "en-IN";
+        // 2. Prioritize Indian English / Sweet Global Female Voices
+        girlVoice = voices.find(v =>
+          (/en[-_]in/i.test(v.lang) && /neerja|heera|female|woman/i.test(v.name)) ||
+          /swara|neerja|zira|samantha|victoria|karen|moira|siri.*female/i.test(v.name)
+        ) || voices.find(v => /female|woman/i.test(v.name) && v.lang.startsWith("en"))
+          || voices.find(v => v.lang.includes("en-IN") || v.lang.includes("en-US")) || null;
+      }
+
+      if (girlVoice) {
+        utterance.voice = girlVoice;
       }
 
       utterance.onend = () => {
@@ -162,11 +179,11 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
       }
     }
 
-        // ⚡ 9. UNIVERSAL INTELLIGENCE: Aap jo bhi sawaal ya baat bolein, seedha bhej dega!
+         // ⚡ 9. UNIVERSAL INTELLIGENCE: Sweet Girl Voice Confirmation
     if (commandText.length > 1) {
       toast.success(`⚡ Asking CoreAI: "${commandText}"`);
       actionsRef.current.onTypeAndSend?.(commandText);
-      speakVoice(isHindi ? "Sawaal bhej diya hai, main abhi answer check karta hoon." : "Asking CoreAI now, checking the response.", lang);
+      speakVoice(isHindi ? "Sawaal bhej diya hai, main abhi answer check karti hoon." : "Question sent, I am checking the answer for you.", lang);
       return;
     }
   }, [speakVoice]);
@@ -215,7 +232,7 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
         // Example: User said "CoreAI"
         setIsAwake(true);
         const lang = detectLanguage(text);
-        speakVoice(lang === "hi" ? "Haan boliye?" : "Yes, listening.", lang);
+        speakVoice(lang === "hi" ? "Haan boliye, main sun rahi hoon!" : "Yes, I am listening!", lang);
 
         if (awakeTimeoutRef.current) clearTimeout(awakeTimeoutRef.current);
         awakeTimeoutRef.current = setTimeout(() => {
