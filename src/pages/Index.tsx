@@ -306,20 +306,35 @@ const Index = () => {
     }
   });
 
-    // ✋ 2. Kinetic Air Gesture Camera Tracking Engine
+    // ✋ 2. Kinetic Air Gesture Camera Tracking Engine (Both Chat & Window Scroll)
   const {
     isActive: isKineticActive,
     toggleKinetic,
   } = useAirKinetic({
     onSmoothScroll: (deltaY: number) => {
       if (scrollAreaRef.current) {
-        scrollAreaRef.current.scrollBy({ top: deltaY, behavior: 'auto' });
+        scrollAreaRef.current.scrollBy({ top: deltaY, behavior: 'smooth' });
       }
+      window.scrollBy({ top: deltaY, behavior: 'smooth' });
+    },
+    onScrollDown: () => {
+      if (scrollAreaRef.current) {
+        scrollAreaRef.current.scrollBy({ top: 320, behavior: 'smooth' });
+      }
+      window.scrollBy({ top: 320, behavior: 'smooth' });
+      toast.info("✋ Hand Wave: Scroll Down", { duration: 1200 });
+    },
+    onScrollUp: () => {
+      if (scrollAreaRef.current) {
+        scrollAreaRef.current.scrollBy({ top: -320, behavior: 'smooth' });
+      }
+      window.scrollBy({ top: -320, behavior: 'smooth' });
+      toast.info("✋ Hand Wave: Scroll Up", { duration: 1200 });
     },
     onStop: handleStopGeneration,
     onNewChat: () => {
       startNewChat();
-      toast.success("✋ Gesture: New Chat");
+      toast.success("✋ Hand Swipe: New Chat Switched!");
     },
   });
 
