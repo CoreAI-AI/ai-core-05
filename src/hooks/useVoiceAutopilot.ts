@@ -17,71 +17,134 @@ export interface VoiceAutopilotActions {
 export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
   const [isActive, setIsActive] = useState(false);
   const [lastCommand, setLastCommand] = useState<string | null>(null);
+  const [isAwake, setIsAwake] = useState(false);
+
   const recognitionRef = useRef<any>(null);
   const actionsRef = useRef<VoiceAutopilotActions>(actions);
   const isManuallyStoppedRef = useRef(false);
+  const isSpeakingRef = useRef(false);
+  const awakeTimeoutRef = useRef<any>(null);
 
   useEffect(() => {
     actionsRef.current = actions;
   });
 
-  const parseAndExecute = useCallback((rawTranscript: string) => {
-    const text = rawTranscript.trim().toLowerCase();
+  // 🔊 Two-Way Voice Synthesizer (Anti-Echo: CoreAI bolte waqt mic ignore karega)
+  const speakVoice = useCallback((text: string, langHint: "hi" | "en" = "hi") => {
+    if (!("speechSynthesis" in window)) return;
+
+    try {
+      window.speechSynthesis.cancel();
+      isSpeakingRef.current = true;
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 1.05;
+      utterance.pitch = 1.0;
+
+      // Select natural Hindi/English voice
+      const voices = window.speechSynthesis.getVoices();
+      if (langHint === "hi") {
+        utterance.lang = "hi-IN";
+        const hiVoice = voices.find(v => v.lang.includes("hi") || v.name.toLowerCase().includes("hindi") || v.name.toLowerCase().includes("india"));
+        if (hiVoice) utterance.voice = hiVoice;
+      } else {
+        utterance.lang = "en-US";
+        const enVoice = voices.find(v => v.lang.includes("en-US") || v.lang.includes("en-IN"));
+        if (enVoice) utterance.voice = enVoice;
+      }
+
+      utterance.onend = () => {
+        setTimeout(() => {
+          isSpeakingRef.current = false;
+        }, 300);
+      };
+
+      utterance.onerror = () => {
+        isSpeakingRef.current = false;
+      };
+
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      console.error("Speech synthesis failed:", e);
+      isSpeakingRef.current = false;
+    }
+  }, []);
+
+  // 🌐 Detect Language (Hindi vs English)
+  const detectLanguage = (text: string): "hi" | "en" => {
+    const hindiWords = ["jao", "karo", "likho", "likh", "bhejo", "ruko", "band", "sunao", "nayi", "kholo", "hai", "kya", "bol", "mujhe", "chahiye", "padao", "pe", "ka", "ki", "aur"];
+    const lower = text.toLowerCase();
+    const hasHindi = hindiWords.some(w => new RegExp(`\\b${w}\\b`, 'i').test(lower));
+    return hasHindi ? "hi" : "en";
+  };
+
+  // 🧠 Execute Action with Voice Confirmation ("Ho gaya")
+  const executeCommand = useCallback((commandText: string) => {
+    const text = commandText.trim().toLowerCase();
     if (!text) return;
 
-    setLastCommand(rawTranscript);
+    const lang = detectLanguage(text);
+    const isHindi = lang === "hi";
 
     // 🛑 1. STOP AI
-    if (text.includes("stop") || text.includes("ruko") || text.includes("band karo") || text.includes("pause")) {
-      toast.info("🛑 Jarvis: AI Stopped");
+    if (text.includes("stop") || text.includes("ruko") || text.includes("band karo") || text.includes("pause") || text.includes("rok do")) {
+      toast.info("🛑 AI Stopped");
       actionsRef.current.onStop?.();
+      speakVoice(isHindi ? "Rok diya." : "AI stopped.", lang);
       return;
     }
 
     // 🚀 2. SEND MESSAGE
-    if (text === "send" || text === "bhejo" || text === "send karo" || text === "submit") {
-      toast.success("🚀 Jarvis: Sending Message");
+    if (text === "send" || text === "bhejo" || text === "send karo" || text === "submit" || text.includes("bhej do")) {
+      toast.success("🚀 Sending Message");
       actionsRef.current.onSend?.();
+      speakVoice(isHindi ? "Bhej diya." : "Message sent.", lang);
       return;
     }
 
-    // ➕ 3. NEW CHAT
+    // ➕ 3. NEW CHAT ("New chat pe jaao", "Nayi chat kholo", etc.)
     if (text.includes("new chat") || text.includes("nayi chat") || text.includes("agli chat") || text.includes("clear chat")) {
-      toast.success("➕ Jarvis: New Chat Created");
+      toast.success("➕ New Chat");
       actionsRef.current.onNewChat?.();
+      speakVoice(isHindi ? "Ho gaya, nayi chat shuru kar di." : "Done, new chat started.", lang);
       return;
     }
 
-    // 🔊 4. READ ALOUD
+    // 🔊 4. READ ALOUD ("Sunao", "Padho", "Read aloud")
     if (text.includes("read aloud") || text.includes("sunao") || text.includes("padho") || text.includes("bolkar sunao")) {
-      toast.info("🔊 Jarvis: Playing Voice");
+      toast.info("🔊 Reading Aloud");
       actionsRef.current.onReadAloud?.();
+      speakVoice(isHindi ? "Padh raha hoon." : "Reading aloud.", lang);
       return;
     }
 
     // 📜 5. SCROLL CONTROLS
     if (text.includes("scroll down") || text.includes("neeche jao") || text.includes("neeche scroll") || text.includes("down")) {
       actionsRef.current.onScrollDown?.();
+      speakVoice(isHindi ? "Neeche scroll kar diya." : "Scrolled down.", lang);
       return;
     }
     if (text.includes("scroll up") || text.includes("upar jao") || text.includes("upar scroll") || text.includes("up")) {
       actionsRef.current.onScrollUp?.();
+      speakVoice(isHindi ? "Upar scroll kar diya." : "Scrolled up.", lang);
       return;
     }
 
     // 🧠 6. THINK MODE
     if (text.includes("think mode") || text.includes("deep mode")) {
       actionsRef.current.onToggleThinkMode?.();
+      speakVoice(isHindi ? "Think mode toggle ho gaya." : "Think mode toggled.", lang);
       return;
     }
 
     // 📂 7. SIDEBAR / HISTORY
     if (text.includes("sidebar") || text.includes("history") || text.includes("purani chat")) {
       actionsRef.current.onToggleSidebar?.();
+      speakVoice(isHindi ? "Sidebar khol diya." : "Sidebar toggled.", lang);
       return;
     }
 
-    // ✍️ 8. TYPE COMMAND ("type karo...", "likho...", "type...")
+    // ✍️ 8. TYPE COMMAND ("type karo...", "likho...", "write...")
     const typePatterns = [
       /^(?:type\s*karo|type|likho|likh\s*do|write)\s*[:\s]\s*(.+)$/i,
       /^likho\s+(.+)$/i,
@@ -89,11 +152,12 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
     ];
 
     for (const pattern of typePatterns) {
-      const match = rawTranscript.match(pattern);
+      const match = commandText.match(pattern);
       if (match && match[1]) {
         const query = match[1].trim();
         toast.success(`✍️ Typing: "${query}"`);
         actionsRef.current.onType?.(query);
+        speakVoice(isHindi ? "Likh diya." : "Typed.", lang);
         return;
       }
     }
@@ -104,21 +168,75 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
     ];
 
     for (const pattern of directAskPatterns) {
-      const match = rawTranscript.match(pattern);
+      const match = commandText.match(pattern);
       if (match && match[1]) {
         const query = match[1].trim();
         toast.success(`⚡ Asking: "${query}"`);
         actionsRef.current.onTypeAndSend?.(query);
+        speakVoice(isHindi ? "Sawaal bhej diya." : "Question sent.", lang);
         return;
       }
     }
 
-    // Default: Agar lamba sentence bola toh chatbox mein type kar dega
-    if (rawTranscript.length > 3) {
-      actionsRef.current.onType?.(rawTranscript);
+    // Default: Agar awake state mein bola hai, chatbox mein type kar dega
+    if (commandText.length > 2) {
+      actionsRef.current.onType?.(commandText);
+      speakVoice(isHindi ? "Likh diya." : "Typed.", lang);
     }
-  }, []);
+  }, [speakVoice]);
 
+  // 👂 Parse Incoming Speech (Wake Word + Command Processing)
+  const parseAndExecute = useCallback((rawTranscript: string) => {
+    // Agar CoreAI khud bol raha hai, toh apni aawaz ko ignore karein
+    if (isSpeakingRef.current) return;
+
+    const text = rawTranscript.trim();
+    if (!text) return;
+
+    setLastCommand(text);
+    const lower = text.toLowerCase();
+
+    // 🎯 Wake Word Pattern Match: "CoreAI", "Core AI", "Hey CoreAI", etc.
+    const wakeWordRegex = /\b(?:hey\s+)?(?:core\s*ai|kore\s*ai|cor\s*ai)\b/i;
+    const hasWakeWord = wakeWordRegex.test(lower);
+
+    if (hasWakeWord) {
+      // Clean wake word from text to check if command is attached
+      const remaining = lower.replace(wakeWordRegex, "").trim();
+
+      if (remaining.length > 2) {
+        // Example: User said "CoreAI new chat pe jao" in one breath
+        executeCommand(remaining);
+      } else {
+        // Example: User only said "CoreAI"
+        setIsAwake(true);
+        const lang = detectLanguage(text);
+        speakVoice(lang === "hi" ? "Haan boliye?" : "Yes, I'm listening.", lang);
+
+        // Keep awake for 10 seconds waiting for user's command
+        if (awakeTimeoutRef.current) clearTimeout(awakeTimeoutRef.current);
+        awakeTimeoutRef.current = setTimeout(() => {
+          setIsAwake(false);
+        }, 10000);
+      }
+      return;
+    }
+
+    // Agar user pehle se "CoreAI" bol chuka hai aur Assistant awake hai:
+    if (isAwake) {
+      if (awakeTimeoutRef.current) clearTimeout(awakeTimeoutRef.current);
+      executeCommand(text);
+      setIsAwake(false);
+      return;
+    }
+
+    // Quick direct safety: Direct "Stop" ya "Ruko" bina wake word ke bhi execute hoga emergency ke liye
+    if (lower === "stop" || lower === "ruko" || lower === "pause") {
+      executeCommand(text);
+    }
+  }, [isAwake, executeCommand, speakVoice]);
+
+  // 🎙️ Start Autopilot
   const startAutopilot = useCallback(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -131,7 +249,7 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
       const rec = new SpeechRecognition();
       rec.continuous = true;
       rec.interimResults = false;
-      rec.lang = "hi-IN"; // Hindi + English (Hinglish) support
+      rec.lang = "hi-IN";
 
       rec.onresult = (event: any) => {
         const current = event.resultIndex;
@@ -141,12 +259,11 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
 
       rec.onerror = (event: any) => {
         if (event.error !== "no-speech") {
-          console.error("Jarvis speech error:", event.error);
+          console.error("Speech error:", event.error);
         }
       };
 
       rec.onend = () => {
-        // Continuous Autopilot: Jab tak user band na kare, khud restart hoga
         if (!isManuallyStoppedRef.current) {
           try {
             rec.start();
@@ -159,22 +276,32 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
       rec.start();
       recognitionRef.current = rec;
       setIsActive(true);
-      toast.success("🎙️ Jarvis Autopilot Active: Bolkar command dein!", { duration: 3000 });
+
+      // 🔊 Step 1: Button ON hote hi natural clean greeting (No extra bhashan)
+      speakVoice("Hi, main CoreAI hoon.", "hi");
+      toast.success("🎙️ CoreAI Active: 'CoreAI' boliye", { duration: 3000 });
+
       if ("vibrate" in navigator) navigator.vibrate?.(40);
     } catch (e) {
       console.error("Autopilot start failed:", e);
       setIsActive(false);
     }
-  }, [parseAndExecute]);
+  }, [parseAndExecute, speakVoice]);
 
+  // 🛑 Stop Autopilot
   const stopAutopilot = useCallback(() => {
     isManuallyStoppedRef.current = true;
+    if (awakeTimeoutRef.current) clearTimeout(awakeTimeoutRef.current);
     if (recognitionRef.current) {
       recognitionRef.current.stop();
       recognitionRef.current = null;
     }
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
     setIsActive(false);
-    toast.info("Jarvis Autopilot turned off");
+    setIsAwake(false);
+    toast.info("CoreAI Voice Assistant turned off");
   }, []);
 
   const toggleAutopilot = useCallback(() => {
@@ -188,14 +315,19 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
   useEffect(() => {
     return () => {
       isManuallyStoppedRef.current = true;
+      if (awakeTimeoutRef.current) clearTimeout(awakeTimeoutRef.current);
       if (recognitionRef.current) {
         recognitionRef.current.stop();
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
       }
     };
   }, []);
 
   return {
     isActive,
+    isAwake,
     lastCommand,
     toggleAutopilot,
     startAutopilot,
