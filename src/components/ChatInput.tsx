@@ -407,7 +407,7 @@ export const ChatInput = memo(({
               )}
             </Button>
 
-            {/* 👁️ Eye & Air Kinetic Control Button */}
+                        {/* 🎙️ Jarvis Voice Autopilot Toggle (100% Hands-Free, Zero Camera) */}
             <Button
               type="button"
               variant="ghost"
@@ -415,22 +415,22 @@ export const ChatInput = memo(({
               onClick={onToggleKinetic}
               className={`h-9 px-3 gap-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer shrink-0 border select-none ${
                 isKineticActive
-                  ? "bg-cyan-950/80 text-cyan-200 dark:bg-cyan-900/40 dark:text-cyan-300 border-cyan-500/60 shadow-[0_0_15px_-2px_rgba(6,182,212,0.5)] active:scale-95"
+                  ? "bg-emerald-950/80 text-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-500/60 shadow-[0_0_15px_-2px_rgba(16,185,129,0.5)] active:scale-95"
                   : "bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border-border/60 active:scale-95"
               }`}
-              title="Touchless Eye & Air Gesture Control"
+              title="Jarvis Voice Autopilot (Continuous Hands-Free Control)"
             >
               <div className="relative flex items-center justify-center">
-                <Eye className={`h-4 w-4 transition-colors ${
-                  isKineticActive ? "text-cyan-400 animate-pulse" : "text-muted-foreground"
+                <Sparkles className={`h-4 w-4 transition-colors ${
+                  isKineticActive ? "text-emerald-400 animate-spin" : "text-muted-foreground"
                 }`} />
                 {isKineticActive && (
-                  <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-cyan-400 animate-ping" />
+                  <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
                 )}
               </div>
-              <span className="font-medium">Kinetic</span>
+              <span className="font-medium">{isKineticActive ? "Jarvis: ON" : "Jarvis"}</span>
               {isKineticActive && (
-                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
               )}
             </Button>
           </div>
