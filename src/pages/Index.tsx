@@ -48,7 +48,7 @@ import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import { haptics } from "@/lib/haptics";
 import { ReadAloudHeaderPlayer } from "@/components/ReadAloudHeaderPlayer";
 import { useTTSPlayer } from "@/hooks/useTTSPlayer";
-import { useAirKinetic } from "@/hooks/useAirKinetic";
+import { useVoiceAutopilot } from "@/hooks/useVoiceAutopilot";
 import { KineticHUD } from "@/components/KineticHUD";
 import { tryLocalReply, detectSubscriptionIntent } from "@/lib/smallTalk";
 import { getCached, setCached, isCacheable } from "@/lib/aiCache";
@@ -252,56 +252,59 @@ const Index = () => {
     setIsGeneratingImage(false);
   };
 
-        // 👁️ Real Air Gesture & Eye/Head Kinetic Engine
+    // 🎙️ Jarvis Continuous Hands-Free Voice Autopilot Engine (Zero Camera)
   const ttsPlayer = useTTSPlayer();
-  const { 
-    isActive: isKineticActive, 
-    detectedGesture, 
-    toggleKinetic,
-    cursorPos: kineticCursorPos,
-    isPinching: isKineticPinching,
-    isHolding: isKineticHolding
-  } = useAirKinetic({
-    onSmoothScroll: (deltaY: number) => {
-      if (scrollAreaRef.current) {
-        scrollAreaRef.current.scrollBy({ top: deltaY, behavior: 'auto' });
+  const {
+    isActive: isKineticActive,
+    toggleAutopilot: toggleKinetic,
+  } = useVoiceAutopilot({
+    onType: (text: string) => {
+      // Chat input mein text automatically likh dega
+      const inputEl = document.querySelector('textarea, input[type="text"]') as HTMLTextAreaElement | HTMLInputElement | null;
+      if (inputEl) {
+        inputEl.value = text;
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+        inputEl.focus();
       }
     },
-    
-    onScrollDown: () => {
-      if (scrollAreaRef.current) {
-        scrollAreaRef.current.scrollBy({ top: 280, behavior: 'smooth' });
+    onSend: () => {
+      const sendBtn = document.querySelector('button[type="submit"], button[aria-label*="Send"]') as HTMLButtonElement | null;
+      if (sendBtn && !sendBtn.disabled) {
+        sendBtn.click();
       }
     },
-    onScrollUp: () => {
-      if (scrollAreaRef.current) {
-        scrollAreaRef.current.scrollBy({ top: -280, behavior: 'smooth' });
-      }
+    onTypeAndSend: (text: string) => {
+      handleSendMessage(text);
     },
-    onZoomIn: () => {
-      toast.success("🔍 Zoom In gesture detected");
-    },
-    onZoomOut: () => {
-      toast.success("🔎 Zoom Out gesture detected");
-    },
-    onStop: handleStopGeneration,
-        onNewChat: () => {
+    onNewChat: () => {
       startNewChat();
     },
+    onStop: handleStopGeneration,
     onReadAloud: () => {
       if (ttsPlayer.isActive) {
         ttsPlayer.toggle();
       } else if (messages.length > 0) {
         const lastAiMsg = [...messages].reverse().find(m => !m.is_user);
         if (lastAiMsg?.content) {
-          ttsPlayer.play(lastAiMsg.content, { title: "Air Gesture Voice Playback" });
+          ttsPlayer.play(lastAiMsg.content, { title: "Voice Autopilot Playback" });
         }
       }
     },
-    onSend: () => {
-      if (isLoading) {
-        handleStopGeneration();
+    onScrollDown: () => {
+      if (scrollAreaRef.current) {
+        scrollAreaRef.current.scrollBy({ top: 320, behavior: 'smooth' });
       }
+    },
+    onScrollUp: () => {
+      if (scrollAreaRef.current) {
+        scrollAreaRef.current.scrollBy({ top: -320, behavior: 'smooth' });
+      }
+    },
+    onToggleThinkMode: () => {
+      setThinkModeActive(prev => !prev);
+    },
+    onToggleSidebar: () => {
+      setSidebarOpen(prev => !prev);
     }
   });
 
