@@ -303,8 +303,8 @@ const Index = () => {
     onToggleThinkMode: () => {
       setThinkModeActive(prev => !prev);
     },
-    onToggleSidebar: () => {
-      setSidebarOpen(prev => !prev);
+   onToggleSidebar: () => {
+      setSidebarCollapsed(prev => !prev);
     }
   });
 
@@ -1488,16 +1488,12 @@ Instructions:
               {/* TTS Read-Aloud Header Player */}
               <ReadAloudHeaderPlayer />
 
-             {/* 👁️ Touchless Air Arrow Cursor & Spatial HUD */}
+           {/* 🎙️ Voice Autopilot HUD */}
               <KineticHUD 
                 isActive={isKineticActive} 
-                detectedGesture={detectedGesture} 
                 onToggle={toggleKinetic} 
-                cursorPos={kineticCursorPos}
-                isPinching={isKineticPinching}
-                isHolding={isKineticHolding}
               />
-
+              
               {/* Pinned Messages Bar */}
               <PinnedMessages 
                 chatId={currentChat?.id}
