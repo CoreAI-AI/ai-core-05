@@ -23,11 +23,16 @@ import {
   Square,
   Hand,
   Sparkles,
-  Brain
+  Brain,
+  HelpCircle,
+  MousePointer,
+  Move,
+  MessageSquare
 } from "lucide-react";
 import { toast } from "sonner";
 import { Camera as CapCamera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { chatMessageSchema, validateFile, sanitizeInput } from "@/lib/validation";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import coreaiLogo from "@/assets/coreai-logo.png";
@@ -60,7 +65,9 @@ interface ChatInputProps {
   isJarvisActive?: boolean;
   onToggleJarvis?: () => void;
 }
-
+const [hasStartedTyping, setHasStartedTyping] = useState(false);
+const [transcribing, setTranscribing] = useState(false);
+const [showKineticGuide, setShowKineticGuide] = useState(false);
 const availableModes: { id: ModeType; label: string; icon: any; color: string }[] = [
   { id: 'normal', label: 'Auto (Normal)', icon: null, color: 'text-primary' },
   { id: 'deep-search', label: 'Deep Search', icon: Search, color: 'text-blue-500' },
@@ -410,6 +417,20 @@ export const ChatInput = memo(({
               )}
             </Button>
 
+            {/* ❓ Naya Gesture Action Guide Symbol Button: Sirf Kinetic ON hone ke baad hi dikhega */}
+            {isKineticActive && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowKineticGuide(true)}
+                className="h-8 sm:h-9 w-8 sm:w-9 p-0 rounded-full text-cyan-300 bg-cyan-950/80 border border-cyan-500/60 hover:bg-cyan-900/60 shadow-[0_0_12px_rgba(6,182,212,0.4)] animate-in fade-in zoom-in-90 duration-200 shrink-0 cursor-pointer"
+                title="Kinetic Air Gesture Guide (Kaise chalayein)"
+              >
+                <HelpCircle className="h-4 w-4" />
+              </Button>
+            )}
+
             {/* 🎙️ 2. Jarvis Voice Autopilot Toggle Button (Right beside Kinetic) */}
             <Button
               type="button"
@@ -504,3 +525,68 @@ export const ChatInput = memo(({
     </div>
   );
 });
+
+      {/* ✋ Kinetic Air Gesture Guide Dialog */}
+      <Dialog open={showKineticGuide} onOpenChange={setShowKineticGuide}>
+        <DialogContent className="max-w-md bg-black/95 border border-cyan-500/30 text-white shadow-2xl backdrop-blur-xl p-5 rounded-2xl">
+          <DialogHeader className="space-y-1">
+            <DialogTitle className="text-base sm:text-lg font-bold text-cyan-400 flex items-center gap-2">
+              <Hand className="h-5 w-5 text-cyan-400 animate-pulse" />
+              Kinetic Air Gesture Control Guide
+            </DialogTitle>
+            <DialogDescription className="text-xs text-white/60">
+              Bina screen ya mouse touch kiye camera se CoreAI chalayein:
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2.5 mt-3 text-xs sm:text-sm">
+            <div className="p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/20 flex items-start gap-2.5">
+              <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 shrink-0">👆</span>
+              <div>
+                <p className="font-semibold text-cyan-200">Click Kaise Hoga?</p>
+                <p className="text-white/70 text-xs">Thumb aur Index finger ko aapas mein tap karein (Pinch) — jis button ya link par ungli hogi wo click & open ho jayega.</p>
+              </div>
+            </div>
+
+            <div className="p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/20 flex items-start gap-2.5">
+              <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 shrink-0">🤏</span>
+              <div>
+                <p className="font-semibold text-cyan-200">Drag & Drop Kaise Hoga?</p>
+                <p className="text-white/70 text-xs">Thumb aur Index finger chipka kar hold rakhein aur haath hilayein — element drag ho jayega.</p>
+              </div>
+            </div>
+
+            <div className="p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/20 flex items-start gap-2.5">
+              <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 shrink-0">✌️</span>
+              <div>
+                <p className="font-semibold text-cyan-200">Scroll Kaise Hoga?</p>
+                <p className="text-white/70 text-xs">Do ungliyan (Index + Middle) seedhi karke upar ya neeche karein — screen smoothly scroll hogi.</p>
+              </div>
+            </div>
+
+            <div className="p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/20 flex items-start gap-2.5">
+              <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 shrink-0">💬</span>
+              <div>
+                <p className="font-semibold text-cyan-200">Chatbox Mein Kaise Jayein?</p>
+                <p className="text-white/70 text-xs">Apni ungli ko neeche chatbox par le jayein aur Pinch (Tap) karein — chatbox active aur cursor focus ho jayega.</p>
+              </div>
+            </div>
+
+            <div className="p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/20 flex items-start gap-2.5">
+              <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 shrink-0">✍️</span>
+              <div>
+                <p className="font-semibold text-cyan-200">Type Kaise Hoga?</p>
+                <p className="text-white/70 text-xs">Chatbox select karne ke baad Jarvis ko bolkar ya normal typing se message likhein.</p>
+              </div>
+            </div>
+
+            <div className="p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/20 flex items-start gap-2.5">
+              <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 shrink-0">✋</span>
+              <div>
+                <p className="font-semibold text-cyan-200">Stop & New Chat</p>
+                <p className="text-white/70 text-xs">Khula haath (Open Palm) dikhane par AI ruk jayega; haath ko Left/Right swipe karne par New Chat shuru hogi.</p>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
