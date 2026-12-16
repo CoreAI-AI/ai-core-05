@@ -302,8 +302,15 @@ const Index = () => {
         scrollAreaRef.current.scrollBy({ top: -320, behavior: 'smooth' });
       }
     },
-    onToggleSidebar: () => {
+     onToggleSidebar: () => {
       setSidebarCollapsed(prev => !prev);
+    },
+    onFocusChatbox: () => {
+      const inputEl = document.querySelector('textarea, input[type="text"]') as HTMLTextAreaElement | HTMLInputElement | null;
+      if (inputEl) {
+        inputEl.focus();
+        inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     }
   });
 
