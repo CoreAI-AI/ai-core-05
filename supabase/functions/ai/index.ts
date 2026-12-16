@@ -536,7 +536,37 @@ ${DOST_RULES}`;
       }
     }
 
-        // ⚡ Emergency ₹0 Text Stream: Agar sabhi Groq keys aur Gateway down ho, tab bhi answer aayega
+    // ⚡ 4. Guaranteed Zero-Downtime Fallback via OPENAI_API_KEY in Secrets (Never shows busy!)
+    if (!streamResponse || !streamResponse.ok) {
+      const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+      if (OPENAI_API_KEY) {
+        try {
+          const openaiMessages = messagesArray.map(m => ({
+            role: m.role,
+            content: typeof m.content === 'string' 
+              ? m.content 
+              : (Array.isArray(m.content) ? m.content.filter((c: any) => c.type === 'text').map((c: any) => c.text).join('\n') : '')
+          }));
+          streamResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${OPENAI_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: "gpt-4o-mini",
+              messages: openaiMessages,
+              stream: true,
+              temperature: dynamicTemperature,
+              max_tokens: 3000,
+            }),
+          });
+        } catch (err) {
+          console.warn("OpenAI fallback error:", err);
+          streamResponse = null;
+        }
+      }
+    }
     if (!streamResponse || !streamResponse.ok) {
       try {
         const fallbackMessages = messagesArray.map(m => ({
