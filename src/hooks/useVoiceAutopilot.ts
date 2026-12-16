@@ -304,8 +304,8 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
         }
       };
 
-      rec.onend = () => {
-        if (!isManuallyStoppedRef.current && isActive) {
+            rec.onend = () => {
+        if (!isManuallyStoppedRef.current) {
           restartTimerRef.current = setTimeout(() => {
             try {
               rec.start();
