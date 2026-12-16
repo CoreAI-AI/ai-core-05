@@ -112,9 +112,9 @@ export const ChatInput = memo(({
   onToggleJarvis,
 }: ChatInputProps) => {
   const [message, setMessage] = useState("");
+  const [showKineticGuide, setShowKineticGuide] = useState(false);
   const [currentMode, setCurrentMode] = useState<ModeType>("normal");
   const [promptIndex, setPromptIndex] = useState(0);
-  const [showKineticGuide, setShowKineticGuide] = useState(false);
 
   useEffect(() => {
     if (message.length > 0) return;
