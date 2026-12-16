@@ -12,7 +12,7 @@ export interface VoiceAutopilotActions {
   onScrollUp?: () => void;
   onToggleSidebar?: () => void;
   onToggleThinkMode?: () => void;
-  onToggleSidebar?: () => void;
+  onFocusChatbox?: () => void;
   onFocusChatbox?: () => void;
 }
 
