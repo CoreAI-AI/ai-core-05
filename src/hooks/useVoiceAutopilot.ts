@@ -11,6 +11,9 @@ export interface VoiceAutopilotActions {
   onScrollDown?: () => void;
   onScrollUp?: () => void;
   onToggleSidebar?: () => void;
+  onToggleThinkMode?: () => void;
+  onToggleSidebar?: () => void;
+  onFocusChatbox?: () => void;
 }
 
 export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
@@ -83,29 +86,55 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
           text.includes(w)
         );
 
-      // 🛑 1. STOP AI RESPONSE
+       // 🛑 1. STOP AI RESPONSE (Devanagari + Hinglish)
       if (
         text.includes("stop") ||
         text.includes("ruko") ||
         text.includes("rok") ||
         text.includes("pause") ||
-        text.includes("bas")
+        text.includes("bas") ||
+        text.includes("रुको") ||
+        text.includes("रोको") ||
+        text.includes("बस") ||
+        text.includes("बंद करो")
       ) {
         actionsRef.current.onStop?.();
         speakVoice(isHindi ? "AI ko rok diya gaya hai." : "Response stopped.", isHindi ? "hi" : "en");
         return;
       }
 
-      // 🆕 2. NEW CHAT
+      // 🆕 2. NEW CHAT (Devanagari + Hinglish + English)
       if (
         text.includes("new chat") ||
         text.includes("nayi chat") ||
+        text.includes("naya chat") ||
         text.includes("fresh chat") ||
         text.includes("start new") ||
-        text.includes("saaf karo")
+        text.includes("saaf karo") ||
+        text.includes("न्यू चैट") ||
+        text.includes("नई चैट") ||
+        text.includes("नया चैट") ||
+        text.includes("चैट साफ") ||
+        text.includes("चैट क्लियर")
       ) {
         actionsRef.current.onNewChat?.();
         speakVoice(isHindi ? "Ho gaya, nayi chat shuru kar di." : "Started a new chat.", isHindi ? "hi" : "en");
+        return;
+      }
+
+      // 💬 3. FOCUS CHATBOX (Chatbox mein jao / type bar par jao)
+      if (
+        text.includes("chatbox") ||
+        text.includes("chat bar") ||
+        text.includes("type bar") ||
+        text.includes("chat box") ||
+        text.includes("चैट बॉक्स") ||
+        text.includes("चैटबॉक्स") ||
+        text.includes("लिखने की जगह") ||
+        text.includes("input box")
+      ) {
+        actionsRef.current.onFocusChatbox?.();
+        speakVoice(isHindi ? "Chatbox active kar diya hai. Boliye ya type kijiye." : "Chatbox focused.", isHindi ? "hi" : "en");
         return;
       }
 
