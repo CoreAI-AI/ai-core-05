@@ -258,6 +258,7 @@ const Index = () => {
   const ttsPlayer = useTTSPlayer();
   const {
     isActive: isJarvisActive,
+    liveTranscript,
     toggleAutopilot: toggleJarvis,
   } = useVoiceAutopilot({
     onType: (text: string) => {
@@ -309,6 +310,9 @@ const Index = () => {
     // ✋ 2. Kinetic Air Gesture Camera Tracking Engine (Both Chat & Window Scroll)
   const {
     isActive: isKineticActive,
+    cursorPos: kineticCursorPos,
+    isPinching: isKineticPinching,
+    detectedGesture: kineticGesture,
     toggleKinetic,
   } = useAirKinetic({
     onSmoothScroll: (deltaY: number) => {
@@ -1518,9 +1522,14 @@ Instructions:
               {/* TTS Read-Aloud Header Player */}
               <ReadAloudHeaderPlayer />
 
-           {/* 🎙️ Voice Autopilot HUD */}
+          {/* ✋ Kinetic Cursor + 🎙️ Jarvis Live Speech HUD */}
               <KineticHUD 
                 isActive={isKineticActive} 
+                cursorPos={kineticCursorPos}
+                isPinching={isKineticPinching}
+                detectedGesture={kineticGesture}
+                isJarvisActive={isJarvisActive}
+                liveTranscript={liveTranscript}
                 onToggle={toggleKinetic} 
               />
               
