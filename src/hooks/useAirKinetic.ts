@@ -121,16 +121,24 @@ export function useAirKinetic(actions: KineticActions) {
   // 🚀 Start Kinetic with MediaPipe 21 Landmarks
   const startKinetic = useCallback(async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "user",
-          width: { ideal: 640 },
-          height: { ideal: 480 },
-          frameRate: { ideal: 30, min: 24 },
-        },
-        audio: false,
-      });
-
+            let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user",
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            frameRate: { ideal: 30 },
+          },
+          audio: false,
+        });
+      } catch {
+        // Fallback: Agar kisi device ka webcam strict resolution support na kare
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
+      }
       streamRef.current = stream;
 
       const video = document.createElement("video");
