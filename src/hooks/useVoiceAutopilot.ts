@@ -27,7 +27,7 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
   const isManuallyStoppedRef = useRef(false);
   const restartTimerRef = useRef<any>(null);
 
-  // 🔊 Sweet Girl Voice Synthesizer
+  // 🔊 Clear Sweet Female Voice
   const speakVoice = useCallback((text: string, langHint: "hi" | "en" = "hi") => {
     if (!("speechSynthesis" in window)) return;
 
@@ -37,18 +37,19 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
 
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.pitch = 1.18; // Sweet, youthful female pitch
-      utterance.rate = 0.98; // Clear, easy-to-understand tempo
+      utterance.rate = 0.98; // Clear, easily understandable tempo
 
       const voices = window.speechSynthesis.getVoices();
       const femaleKeywords = ["swara", "neerja", "female", "girl", "zira", "samantha", "kavya", "priya", "google hi-in"];
 
-      const matchedVoice = voices.find((v) => {
-        const name = v.name.toLowerCase();
-        const lang = v.lang.toLowerCase();
-        const isLangMatch = langHint === "hi" ? lang.includes("hi") : lang.includes("en");
-        const isFemale = femaleKeywords.some((kw) => name.includes(kw));
-        return isLangMatch && isFemale;
-      }) || voices.find((v) => v.lang.toLowerCase().includes("hi")) || voices[0];
+      const matchedVoice =
+        voices.find((v) => {
+          const name = v.name.toLowerCase();
+          const lang = v.lang.toLowerCase();
+          const isLangMatch = langHint === "hi" ? lang.includes("hi") : lang.includes("en");
+          const isFemale = femaleKeywords.some((kw) => name.includes(kw));
+          return isLangMatch && isFemale;
+        }) || voices.find((v) => v.lang.toLowerCase().includes("hi")) || voices[0];
 
       if (matchedVoice) {
         utterance.voice = matchedVoice;
@@ -57,7 +58,7 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
       utterance.onend = () => {
         setTimeout(() => {
           isSpeakingRef.current = false;
-        }, 350);
+        }, 300);
       };
 
       utterance.onerror = () => {
@@ -70,73 +71,144 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
     }
   }, []);
 
-  // 🧠 Natural Conversational Intent Matcher (Hindi + Hinglish + English)
-  const executeCommand = useCallback((rawText: string) => {
-    const text = rawText.trim().toLowerCase();
-    if (!text || text.length < 2) return;
+  // 🧠 Natural Multilingual Intent Router (Hindi, Hinglish & English)
+  const executeCommand = useCallback(
+    (rawText: string) => {
+      const text = rawText.trim().toLowerCase();
+      if (!text || text.length < 2) return;
 
-    const isHindi = /[\u0900-\u097F]/.test(text) ||
-      ["karo", "khol", "jao", "sunao", "nayi", "ruko", "bhejo", "likho", "hai", "kya"].some((w) => text.includes(w));
+      const isHindi =
+        /[\u0900-\u097F]/.test(text) ||
+        ["karo", "khol", "jao", "sunao", "nayi", "ruko", "bhejo", "likho", "hai", "kya", "banao"].some((w) =>
+          text.includes(w)
+        );
 
-    // 🛑 1. STOP AI RESPONSE
-    if (text.includes("stop") || text.includes("ruko") || text.includes("rok") || text.includes("pause") || text.includes("bas")) {
-      actionsRef.current.onStop?.();
-      speakVoice(isHindi ? "AI ko rok diya gaya hai." : "Response stopped.", isHindi ? "hi" : "en");
-      return;
-    }
+      // 🛑 1. STOP AI RESPONSE
+      if (
+        text.includes("stop") ||
+        text.includes("ruko") ||
+        text.includes("rok") ||
+        text.includes("pause") ||
+        text.includes("bas")
+      ) {
+        actionsRef.current.onStop?.();
+        speakVoice(isHindi ? "AI ko rok diya gaya hai." : "Response stopped.", isHindi ? "hi" : "en");
+        return;
+      }
 
-    // 🆕 2. NEW CHAT
-    if (text.includes("new chat") || text.includes("nayi chat") || text.includes("fresh chat") || text.includes("start new") || text.includes("saaf karo")) {
-      actionsRef.current.onNewChat?.();
-      speakVoice(isHindi ? "Ho gaya, nayi chat shuru kar di." : "Started a new chat.", isHindi ? "hi" : "en");
-      return;
-    }
+      // 🆕 2. NEW CHAT
+      if (
+        text.includes("new chat") ||
+        text.includes("nayi chat") ||
+        text.includes("fresh chat") ||
+        text.includes("start new") ||
+        text.includes("saaf karo")
+      ) {
+        actionsRef.current.onNewChat?.();
+        speakVoice(isHindi ? "Ho gaya, nayi chat shuru kar di." : "Started a new chat.", isHindi ? "hi" : "en");
+        return;
+      }
 
-    // 📜 3. SCROLL DOWN
-    if (text.includes("scroll down") || text.includes("neeche jao") || text.includes("neeche scroll") || text.includes("down")) {
-      actionsRef.current.onScrollDown?.();
-      speakVoice(isHindi ? "Neeche scroll kar diya." : "Scrolled down.", isHindi ? "hi" : "en");
-      return;
-    }
+      // 📜 3. SCROLL DOWN
+      if (
+        text.includes("scroll down") ||
+        text.includes("neeche jao") ||
+        text.includes("neeche scroll") ||
+        text.includes("down")
+      ) {
+        actionsRef.current.onScrollDown?.();
+        speakVoice(isHindi ? "Neeche scroll kar diya." : "Scrolled down.", isHindi ? "hi" : "en");
+        return;
+      }
 
-    // 📜 4. SCROLL UP
-    if (text.includes("scroll up") || text.includes("upar jao") || text.includes("upar scroll") || text.includes("up")) {
-      actionsRef.current.onScrollUp?.();
-      speakVoice(isHindi ? "Upar scroll kar diya." : "Scrolled up.", isHindi ? "hi" : "en");
-      return;
-    }
+      // 📜 4. SCROLL UP
+      if (
+        text.includes("scroll up") ||
+        text.includes("upar jao") ||
+        text.includes("upar scroll") ||
+        text.includes("up")
+      ) {
+        actionsRef.current.onScrollUp?.();
+        speakVoice(isHindi ? "Upar scroll kar diya." : "Scrolled up.", isHindi ? "hi" : "en");
+        return;
+      }
 
-    // 🔊 5. READ ALOUD
-    if (text.includes("read aloud") || text.includes("padho") || text.includes("padh ke") || text.includes("sunao") || text.includes("speak")) {
-      actionsRef.current.onReadAloud?.();
-      speakVoice(isHindi ? "Aakhri message padh rahi hoon." : "Reading aloud.", isHindi ? "hi" : "en");
-      return;
-    }
+      // 🔊 5. READ ALOUD
+      if (
+        text.includes("read aloud") ||
+        text.includes("padho") ||
+        text.includes("padh ke") ||
+        text.includes("sunao") ||
+        text.includes("speak")
+      ) {
+        actionsRef.current.onReadAloud?.();
+        speakVoice(isHindi ? "Aakhri message padh rahi hoon." : "Reading aloud.", isHindi ? "hi" : "en");
+        return;
+      }
 
-    // 📑 6. TOGGLE SIDEBAR
-    if (text.includes("sidebar") || text.includes("history") || text.includes("menu")) {
-      actionsRef.current.onToggleSidebar?.();
-      speakVoice(isHindi ? "Sidebar toggle kar diya." : "Toggled sidebar.", isHindi ? "hi" : "en");
-      return;
-    }
+      // 📑 6. TOGGLE SIDEBAR
+      if (text.includes("sidebar") || text.includes("history") || text.includes("menu")) {
+        actionsRef.current.onToggleSidebar?.();
+        speakVoice(isHindi ? "Sidebar toggle kar diya." : "Toggled sidebar.", isHindi ? "hi" : "en");
+        return;
+      }
 
-    // ✍️ 7. TYPE IN CHATBOX (WITHOUT SENDING)
-    const typeMatch = text.match(/(?:type karo|likho|write)\s+(.+)/i);
-    if (typeMatch && typeMatch[1]) {
-      const content = typeMatch[1].trim();
-      actionsRef.current.onType?.(content);
-      speakVoice(isHindi ? "Likh diya hai." : "Typed into chatbox.", isHindi ? "hi" : "en");
-      return;
-    }
+      // ✍️ 7. TYPE INTO CHATBOX (WITHOUT SENDING)
+      const typeMatch = text.match(/(?:type karo|likho|write)\s+(.+)/i);
+      if (typeMatch && typeMatch[1]) {
+        const content = typeMatch[1].trim();
+        actionsRef.current.onType?.(content);
+        speakVoice(isHindi ? "Likh diya hai." : "Typed into chatbox.", isHindi ? "hi" : "en");
+        return;
+      }
 
-    // 🚀 8. DIRECT ASK / ASK QUESTION (Any natural conversational query)
-    // Example: "photosynthesis kya hai", "what is gravity", "tell me a joke"
-    const cleanedQuery = text.replace(/^(?:jarvis|coreai|core\s*ai|hey\s*jarvis|poocho|sawaal|question)\s+/i, "").trim();
-    if (cleanedQuery.length > 2) {
-      actionsRef.current.onTypeAndSend?.(cleanedQuery);
-      speakVoice(isHindi ? "Sawaal bhej diya hai." : "Sent your question.", isHindi ? "hi" : "en");
-    }
-  }, [speakVoice]);
+      // 📅 8. STUDY TIMETABLE / STUDY PLAN
+      if (
+        text.includes("timetable") ||
+        text.includes("study plan") ||
+        text.includes("routine") ||
+        text.includes("padhai ka schedule")
+      ) {
+        actionsRef.current.onTypeAndSend?.("Mujhe ek structured daily study timetable bana kar do.");
+        speakVoice(isHindi ? "Study timetable taiyaar kar rahi hoon." : "Creating study plan.", isHindi ? "hi" : "en");
+        return;
+      }
+
+      // 💻 9. CODE GENERATION / PROGRAMMING
+      if (
+        text.includes("code likho") ||
+        text.includes("program banao") ||
+        text.includes("write code") ||
+        text.includes("python code") ||
+        text.includes("javascript")
+      ) {
+        actionsRef.current.onTypeAndSend?.(rawText);
+        speakVoice(isHindi ? "Main abhi code generate kar rahi hoon." : "Writing code.", isHindi ? "hi" : "en");
+        return;
+      }
+
+      // 🎨 10. IMAGE GENERATION
+      if (
+        text.includes("image banao") ||
+        text.includes("photo banao") ||
+        text.includes("generate image") ||
+        text.includes("draw") ||
+        text.includes("picture")
+      ) {
+        actionsRef.current.onTypeAndSend?.(rawText);
+        speakVoice(isHindi ? "Image generate kar rahi hoon." : "Generating image.", isHindi ? "hi" : "en");
+        return;
+      }
+
+      // 🚀 11. GENERAL NATURAL QUERY / DIRECT ASK
+      const cleanedQuery = text.replace(/^(?:jarvis|coreai|core\s*ai|hey\s*jarvis|poocho|sawaal|question)\s+/i, "").trim();
+      if (cleanedQuery.length > 1) {
+        actionsRef.current.onTypeAndSend?.(rawText);
+        speakVoice(isHindi ? "Sawaal bhej diya hai." : "Sent your question.", isHindi ? "hi" : "en");
+      }
+    },
+    [speakVoice]
+  );
 
   // 🎙️ Stop Autopilot
   const stopAutopilot = useCallback(() => {
@@ -168,11 +240,11 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
       isManuallyStoppedRef.current = false;
       const rec = new SpeechRecognition();
       rec.continuous = true;
-      rec.interimResults = true; // ✅ Shows live speech and catches quiet spoken commands
+      rec.interimResults = true; // Shows live speech and catches quiet spoken commands
       rec.lang = "hi-IN";
 
       rec.onresult = (event: any) => {
-        if (isSpeakingRef.current) return; // Anti-echo: ignore audio while AI speaks
+        if (isSpeakingRef.current) return; // Anti-echo protection
 
         let interim = "";
         let final = "";
@@ -192,7 +264,7 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
 
         if (final && final.trim().length > 1) {
           executeCommand(final.trim());
-          setTimeout(() => setLiveTranscript(""), 2200);
+          setTimeout(() => setLiveTranscript(""), 2000);
         }
       };
 
@@ -210,7 +282,7 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
             try {
               rec.start();
             } catch {}
-          }, 300);
+          }, 250);
         }
       };
 
@@ -218,7 +290,7 @@ export function useVoiceAutopilot(actions: VoiceAutopilotActions) {
       recognitionRef.current = rec;
       setIsActive(true);
 
-      // Sweet female welcome greeting
+      // Sweet natural female welcome
       speakVoice("Hi, main CoreAI hoon. Boliye, main sun rahi hoon.", "hi");
       toast.success("🎙️ Jarvis Active: Boliye (Speak naturally)", { duration: 3000 });
 
