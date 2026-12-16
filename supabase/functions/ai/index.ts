@@ -401,8 +401,6 @@ ${DOST_RULES}`;
       /(\bcode\b|\bfunction\b|\bsolve\b|\bmath\b|\balgorithm\b|\bbug\b|\berror\b|\bcalculate\b|\bformula\b|\breact\b|\bpython\b|\bjavascript\b|\bc\+\+\b)/i.test(message);
     
     const dynamicTemperature = isDeepTask ? 0.2 : 0.7;
-
-       const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     // ⚡ 10 Groq Keys Pool (Auto Failover across all keys in Secrets)
     const groqKeyPool: string[] = [];
@@ -486,7 +484,7 @@ ${DOST_RULES}`;
           });
 
           // Backup 1: If 70B is busy on this key, fallback to instant 8B model
-          if (!streamResponse.ok && !isVision) {
+          if (!streamResponse.ok && !hasImages) {
             streamResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
               method: "POST",
               headers: {
