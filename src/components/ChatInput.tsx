@@ -65,9 +65,7 @@ interface ChatInputProps {
   isJarvisActive?: boolean;
   onToggleJarvis?: () => void;
 }
-const [hasStartedTyping, setHasStartedTyping] = useState(false);
-const [transcribing, setTranscribing] = useState(false);
-const [showKineticGuide, setShowKineticGuide] = useState(false);
+
 const availableModes: { id: ModeType; label: string; icon: any; color: string }[] = [
   { id: 'normal', label: 'Auto (Normal)', icon: null, color: 'text-primary' },
   { id: 'deep-search', label: 'Deep Search', icon: Search, color: 'text-blue-500' },
@@ -116,6 +114,7 @@ export const ChatInput = memo(({
   const [message, setMessage] = useState("");
   const [currentMode, setCurrentMode] = useState<ModeType>("normal");
   const [promptIndex, setPromptIndex] = useState(0);
+  const [showKineticGuide, setShowKineticGuide] = useState(false);
 
   useEffect(() => {
     if (message.length > 0) return;
@@ -515,18 +514,14 @@ export const ChatInput = memo(({
         </div>
       </div>
 
-      {/* Powered by Tagline */}
+            {/* Powered by Tagline */}
       <div className="text-center mt-2">
         <p className="text-xs text-muted-foreground/85 tracking-normal">
           CoreAI can make mistakes. Verify important information.
         </p>
       </div>
-    
-    </div>
-  );
-});
 
-      {/* ✋ Kinetic Air Gesture Guide Dialog */}
+      {/* ✋ Kinetic Air Gesture Guide Dialog (Yeh andar aa gaya) */}
       <Dialog open={showKineticGuide} onOpenChange={setShowKineticGuide}>
         <DialogContent className="max-w-md bg-black/95 border border-cyan-500/30 text-white shadow-2xl backdrop-blur-xl p-5 rounded-2xl">
           <DialogHeader className="space-y-1">
@@ -590,3 +585,9 @@ export const ChatInput = memo(({
           </div>
         </DialogContent>
       </Dialog>
+
+    </div>
+  );
+});
+
+export default ChatInput;
