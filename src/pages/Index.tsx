@@ -946,13 +946,14 @@ Instructions:
       }
 
        const modelToUse = currentActiveMode === 'photo' ? 'google/gemini-2.5-flash-image-preview' : selectedModel;
-      abortControllerRef.current = new AbortController();
+            abortControllerRef.current = new AbortController();
       const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai`, {
         method: 'POST',
         signal: abortControllerRef.current.signal,
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          'Authorization': `Bearer ${authToken || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`
         },
 
                 body: JSON.stringify({
@@ -982,15 +983,18 @@ Instructions:
               `Here is your generated image of "${rawPrompt}":`,
               [{ url: pollinationsUrl, type: 'image/png', name: 'generated-image.png' }]
             );
-          } else {
-                        // ⚡ Zero-Cost Emergency Fallback: Agar backend par connection choke ho, direct answer dega (Kabhi busy card nahi dikhayega)
+                    } else {
+            // ⚡ 100% Free Live Fallback: Real AI Answer (Never dummy message)
             try {
               const res = await fetch("https://text.pollinations.ai/openai/chat/completions", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                  model: "openai",
-                  messages: [{ role: "user", content: content.trim() }]
+                  model: "openai-fast",
+                  messages: [
+                    { role: "system", content: "You are CoreAI, created by Prem Prasad. Provide direct, helpful, and concise answers." },
+                    { role: "user", content: content.trim() }
+                  ]
                 })
               });
               if (res.ok) {
@@ -1006,9 +1010,9 @@ Instructions:
               }
             } catch (_) {}
 
-            // Secondary instant backup
+            // Secondary instant fallback via direct stream query
             try {
-              const quickRes = await fetch(`https://text.pollinations.ai/${encodeURIComponent(content.slice(0, 150))}?model=openai`);
+              const quickRes = await fetch(`https://text.pollinations.ai/${encodeURIComponent(content.trim())}`);
               if (quickRes.ok) {
                 const quickText = await quickRes.text();
                 if (quickText && quickText.trim().length > 0) {
@@ -1021,8 +1025,8 @@ Instructions:
               }
             } catch (_) {}
 
-            // Graceful response, koi negative "busy" card nahi
-            await updateMessage(aiMessage.id, "Namaste! Main aapka sawal samajh raha hoon. Kripya ek baar aur bhejkar dekhein.");
+            // Fallback helpful guidance if network drop happens
+            await updateMessage(aiMessage.id, "Aapka connection temporary slow lag raha hai. Kripya message dobara send karein.");
           }
           setIsLoading(false);
           setIsAITyping(false);
