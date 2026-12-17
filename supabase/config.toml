@@ -1,7 +1,7 @@
 project_id = "pdtlaefhgtvzwkckqxom"
 
 [functions.ai]
-verify_jwt = true
+verify_jwt = false
 
 [functions.create-demo-user]
 verify_jwt = false
