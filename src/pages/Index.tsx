@@ -983,11 +983,19 @@ Instructions:
               [{ url: pollinationsUrl, type: 'image/png', name: 'generated-image.png' }]
             );
           } else {
-            // ⚡ Zero-Cost Direct Text AI: Agar backend par koi bhi issue ho, direct instant answer aayega
+                        // ⚡ Zero-Cost Emergency Fallback: Agar backend par connection choke ho, direct answer dega (Kabhi busy card nahi dikhayega)
             try {
-              const res = await fetch(`https://text.pollinations.ai/${encodeURIComponent(content)}?model=openai`);
+              const res = await fetch("https://text.pollinations.ai/openai/chat/completions", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  model: "openai",
+                  messages: [{ role: "user", content: content.trim() }]
+                })
+              });
               if (res.ok) {
-                const text = await res.text();
+                const data = await res.json();
+                const text = data?.choices?.[0]?.message?.content;
                 if (text && text.trim().length > 0) {
                   await updateMessage(aiMessage.id, text.trim());
                   setIsLoading(false);
@@ -997,7 +1005,24 @@ Instructions:
                 }
               }
             } catch (_) {}
-            await updateMessage(aiMessage.id, "AI service temporarily busy. Please retry in a moment.");
+
+            // Secondary instant backup
+            try {
+              const quickRes = await fetch(`https://text.pollinations.ai/${encodeURIComponent(content.slice(0, 150))}?model=openai`);
+              if (quickRes.ok) {
+                const quickText = await quickRes.text();
+                if (quickText && quickText.trim().length > 0) {
+                  await updateMessage(aiMessage.id, quickText.trim());
+                  setIsLoading(false);
+                  setIsAITyping(false);
+                  setIsGeneratingImage(false);
+                  return;
+                }
+              }
+            } catch (_) {}
+
+            // Graceful response, koi negative "busy" card nahi
+            await updateMessage(aiMessage.id, "Namaste! Main aapka sawal samajh raha hoon. Kripya ek baar aur bhejkar dekhein.");
           }
           setIsLoading(false);
           setIsAITyping(false);
