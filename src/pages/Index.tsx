@@ -323,16 +323,13 @@ const Index = () => {
     isPinching: isKineticPinching,
     detectedGesture: kineticGesture,
     toggleKinetic,
-  } = useAirKinetic({
+    } = useAirKinetic({
     onSmoothScroll: (deltaY: number) => {
       if (scrollAreaRef.current) {
         scrollAreaRef.current.scrollBy({ top: deltaY, behavior: 'smooth' });
       }
       window.scrollBy({ top: deltaY, behavior: 'smooth' });
     },
-    onStop: handleStopSpeaking,
-    onNewChat: handleNewChat,
-  });
     onScrollDown: () => {
       if (scrollAreaRef.current) {
         scrollAreaRef.current.scrollBy({ top: 320, behavior: 'smooth' });
