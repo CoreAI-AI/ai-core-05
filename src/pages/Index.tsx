@@ -317,7 +317,9 @@ const Index = () => {
     // ✋ 2. Kinetic Air Gesture Camera Tracking Engine (Both Chat & Window Scroll)
   const {
     isActive: isKineticActive,
+    trackingStatus: kineticStatus,
     cursorPos: kineticCursorPos,
+    landmarks: kineticLandmarks,
     isPinching: isKineticPinching,
     detectedGesture: kineticGesture,
     toggleKinetic,
@@ -328,6 +330,9 @@ const Index = () => {
       }
       window.scrollBy({ top: deltaY, behavior: 'smooth' });
     },
+    onStop: handleStopSpeaking,
+    onNewChat: handleNewChat,
+  });
     onScrollDown: () => {
       if (scrollAreaRef.current) {
         scrollAreaRef.current.scrollBy({ top: 320, behavior: 'smooth' });
@@ -1535,6 +1540,8 @@ Instructions:
                 cursorPos={kineticCursorPos}
                 isPinching={isKineticPinching}
                 detectedGesture={kineticGesture}
+                landmarks={kineticLandmarks}
+                trackingStatus={kineticStatus}
                 isJarvisActive={isJarvisActive}
                 liveTranscript={liveTranscript}
                 onToggle={toggleKinetic} 
