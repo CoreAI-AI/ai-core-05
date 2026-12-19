@@ -323,9 +323,11 @@ const Index = () => {
     isPinching: isKineticPinching,
     detectedGesture: kineticGesture,
     isCalibrated: isKineticCalibrated,
+    activeScanStep: kineticActiveScanStep,
+    scanStepProgress: kineticScanStepProgress,
     scanProgress: kineticScanProgress,
     toggleKinetic,
-    } = useAirKinetic({
+  } = useAirKinetic({
     onSmoothScroll: (deltaY: number) => {
       if (scrollAreaRef.current) {
         scrollAreaRef.current.scrollBy({ top: deltaY, behavior: 'smooth' });
@@ -1563,19 +1565,21 @@ Instructions:
               <ReadAloudHeaderPlayer />
 
           {/* ✋ Kinetic Cursor + 🎙️ Jarvis Live Speech HUD */}
-              <KineticHUD 
-                isActive={isKineticActive} 
-                cursorPos={kineticCursorPos}
-                isPinching={isKineticPinching}
-                detectedGesture={kineticGesture}
-                landmarks={kineticLandmarks}
-                trackingStatus={kineticStatus}
-                isCalibrated={isKineticCalibrated}
-                scanProgress={kineticScanProgress}
-                isJarvisActive={isJarvisActive}
-                liveTranscript={liveTranscript}
-                onToggle={toggleKinetic} 
-              />
+                <KineticHUD 
+    isActive={isKineticActive} 
+    cursorPos={kineticCursorPos}
+    isPinching={isKineticPinching}
+    detectedGesture={kineticGesture}
+    landmarks={kineticLandmarks}
+    trackingStatus={kineticStatus}
+    isCalibrated={isKineticCalibrated}
+    activeScanStep={kineticActiveScanStep}
+    scanStepProgress={kineticScanStepProgress}
+    scanProgress={kineticScanProgress}
+    isJarvisActive={isJarvisActive}
+    liveTranscript={liveTranscript}
+    onToggle={toggleKinetic} 
+  />
               
               {/* Pinned Messages Bar */}
               <PinnedMessages 
