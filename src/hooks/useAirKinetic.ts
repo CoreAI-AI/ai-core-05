@@ -19,16 +19,37 @@ export type FingerScanStatus = {
   pinky: boolean;
 };
 
+// 🔊 Gentle Biometric Audio Chime
+const playScanChime = (frequency = 587.33) => {
+  try {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+    const ctx = new AudioContextClass();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(frequency, ctx.currentTime);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.18);
+  } catch {}
+};
+
 export function useAirKinetic(actions: KineticActions) {
   const [isActive, setIsActive] = useState(false);
-  const [trackingStatus, setTrackingStatus] = useState("Initializing camera...");
+  const [trackingStatus, setTrackingStatus] = useState("Camera chalu ho raha hai...");
   const [detectedGesture, setDetectedGesture] = useState<string | null>(null);
   const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
   const [landmarks, setLandmarks] = useState<Array<{ x: number; y: number; z?: number }> | null>(null);
   const [isPinching, setIsPinching] = useState(false);
 
-  // 🖐️ 5-Finger Biometric Scan States
+  // 🖐️ Sequential 5-Finger Biometric States
   const [isCalibrated, setIsCalibrated] = useState(false);
+  const [activeScanStep, setActiveScanStep] = useState<number>(1); // 1 = Thumb, 2 = Index, 3 = Middle, 4 = Ring, 5 = Pinky
+  const [scanStepProgress, setScanStepProgress] = useState<number>(0); // 0 to 100%
   const [scanProgress, setScanProgress] = useState<FingerScanStatus>({
     thumb: false,
     index: false,
@@ -48,22 +69,17 @@ export function useAirKinetic(actions: KineticActions) {
   const handsInstanceRef = useRef<any>(null);
   const isProcessingFrameRef = useRef(false);
 
-  // Smoothing & Calibration Refs
+  // Tracking & Frame Stabilization
   const emaXRef = useRef<number | null>(null);
   const emaYRef = useRef<number | null>(null);
   const lastActionTimeRef = useRef<number>(0);
   const lastScrollYRef = useRef<number | null>(null);
   const isPinchingRef = useRef(false);
   const lastPinchTimeRef = useRef<number>(0);
-  const scanFramesRef = useRef<{ [key: string]: number }>({
-    thumb: 0,
-    index: 0,
-    middle: 0,
-    ring: 0,
-    pinky: 0,
-  });
+  const stepFramesCountRef = useRef(0);
+  const activeStepRef = useRef(1);
 
-  // 🎯 Real Element-Under-Finger Click Trigger
+  // 🎯 Real Element Click
   const dispatchRealClick = useCallback((screenX: number, screenY: number) => {
     try {
       const target = document.elementFromPoint(screenX, screenY) as HTMLElement | null;
@@ -99,15 +115,19 @@ export function useAirKinetic(actions: KineticActions) {
       cancelAnimationFrame(animFrameRef.current);
       animFrameRef.current = null;
     }
+
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
+
     if (videoRef.current) {
+      videoRef.current.pause();
       videoRef.current.srcObject = null;
       videoRef.current.remove();
       videoRef.current = null;
     }
+
     if (handsInstanceRef.current) {
       try {
         handsInstanceRef.current.close();
@@ -120,22 +140,25 @@ export function useAirKinetic(actions: KineticActions) {
     lastScrollYRef.current = null;
     isPinchingRef.current = false;
     isProcessingFrameRef.current = false;
-    scanFramesRef.current = { thumb: 0, index: 0, middle: 0, ring: 0, pinky: 0 };
+    stepFramesCountRef.current = 0;
+    activeStepRef.current = 1;
 
     setCursorPos(null);
     setLandmarks(null);
     setIsPinching(false);
     setDetectedGesture(null);
     setIsCalibrated(false);
+    setActiveScanStep(1);
+    setScanStepProgress(0);
     setScanProgress({ thumb: false, index: false, middle: false, ring: false, pinky: false });
     setIsActive(false);
-    toast.info("Kinetic Air Gesture turned off");
+    toast.info("Kinetic Air Gesture band kar diya gaya");
   }, []);
 
-  // 🚀 Start Kinetic with MediaPipe Hands
+  // 🚀 Start Kinetic
   const startKinetic = useCallback(async () => {
     try {
-      setTrackingStatus("Requesting camera...");
+      setTrackingStatus("Camera access maang rahe hain...");
 
       let stream: MediaStream;
       try {
@@ -149,7 +172,6 @@ export function useAirKinetic(actions: KineticActions) {
 
       streamRef.current = stream;
 
-      // Safe Non-Throttled Video (1px visible pointer-events none prevents browser from pausing frames)
       const video = document.createElement("video");
       video.playsInline = true;
       video.muted = true;
@@ -174,9 +196,8 @@ export function useAirKinetic(actions: KineticActions) {
         };
       });
 
-      setTrackingStatus("Loading hand tracking...");
+      setTrackingStatus("MediaPipe AI load ho raha hai...");
 
-      // Load MediaPipe scripts if not already loaded
       if (!(window as any).Hands) {
         await new Promise((resolve, reject) => {
           const script = document.createElement("script");
@@ -190,7 +211,7 @@ export function useAirKinetic(actions: KineticActions) {
 
       const HandsClass = (window as any).Hands;
       if (!HandsClass) {
-        toast.error("Failed to initialize MediaPipe library.");
+        toast.error("MediaPipe load nahi ho paya. Internet connection check karein.");
         stopKinetic();
         return;
       }
@@ -202,15 +223,15 @@ export function useAirKinetic(actions: KineticActions) {
       hands.setOptions({
         maxNumHands: 1,
         modelComplexity: 1,
-        minDetectionConfidence: 0.5,
-        minTrackingConfidence: 0.5,
+        minDetectionConfidence: 0.55,
+        minTrackingConfidence: 0.55,
       });
 
       hands.onResults((results: any) => {
         isProcessingFrameRef.current = false;
 
         if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
-          setTrackingStatus("Bring hand in front of camera...");
+          setTrackingStatus("Right hand camera ke aage layein...");
           setCursorPos(null);
           setLandmarks(null);
           setIsPinching(false);
@@ -222,46 +243,87 @@ export function useAirKinetic(actions: KineticActions) {
         setLandmarks(lm);
 
         const now = Date.now();
+        const wrist = lm[0];
         const thumbTip = lm[4];
         const indexTip = lm[8];
         const middleTip = lm[12];
         const ringTip = lm[16];
         const pinkyTip = lm[20];
-        const wrist = lm[0];
 
-        // 🖐️ 5-FINGER SEQUENTIAL BIOMETRIC SCANNING
-        const counts = scanFramesRef.current;
-        if (thumbTip && thumbTip.y < wrist.y + 0.1) counts.thumb = (counts.thumb || 0) + 1;
-        if (indexTip && indexTip.y < lm[6].y) counts.index = (counts.index || 0) + 1;
-        if (middleTip && middleTip.y < lm[10].y) counts.middle = (counts.middle || 0) + 1;
-        if (ringTip && ringTip.y < lm[14].y) counts.ring = (counts.ring || 0) + 1;
-        if (pinkyTip && pinkyTip.y < lm[18].y) counts.pinky = (counts.pinky || 0) + 1;
+        // 🖐️ STEP-BY-STEP SEQUENTIAL 1ST TO 5TH FINGER BIOMETRIC SCAN
+        if (activeStepRef.current <= 5) {
+          const REQUIRED_FRAMES = 18; // ~0.6 second continuous stable detection
+          const curStep = activeStepRef.current;
 
-        const thumbDone = counts.thumb > 8;
-        const indexDone = counts.index > 8;
-        const middleDone = counts.middle > 8;
-        const ringDone = counts.ring > 8;
-        const pinkyDone = counts.pinky > 8;
+          let isCurrentFingerDetected = false;
 
-        setScanProgress({
-          thumb: thumbDone,
-          index: indexDone,
-          middle: middleDone,
-          ring: ringDone,
-          pinky: pinkyDone,
-        });
+          if (curStep === 1) {
+            // 1st Finger: Thumb (Thumb tip extended outward from palm base)
+            const thumbSpread = Math.hypot(thumbTip.x - lm[2].x, thumbTip.y - lm[2].y);
+            isCurrentFingerDetected = thumbSpread > 0.12 && thumbTip.y < wrist.y + 0.15;
+            setTrackingStatus("Step 1/5: 1st Finger (Angutha/Thumb 👍) scan ho raha hai...");
+          } else if (curStep === 2) {
+            // 2nd Finger: Index (Index tip above joint 6)
+            isCurrentFingerDetected = indexTip.y < lm[6].y - 0.02;
+            setTrackingStatus("Step 2/5: 2nd Finger (Pehli Ungli/Index ☝️) scan ho raha hai...");
+          } else if (curStep === 3) {
+            // 3rd Finger: Middle (Middle tip above joint 10)
+            isCurrentFingerDetected = middleTip.y < lm[10].y - 0.02;
+            setTrackingStatus("Step 3/5: 3rd Finger (Beech ki/Middle 🖕) scan ho raha hai...");
+          } else if (curStep === 4) {
+            // 4th Finger: Ring (Ring tip above joint 14)
+            isCurrentFingerDetected = ringTip.y < lm[14].y - 0.02;
+            setTrackingStatus("Step 4/5: 4th Finger (Teesri/Ring 💍) scan ho raha hai...");
+          } else if (curStep === 5) {
+            // 5th Finger: Pinky (Pinky tip above joint 18)
+            isCurrentFingerDetected = pinkyTip.y < lm[18].y - 0.02;
+            setTrackingStatus("Step 5/5: 5th Finger (Chhoti/Pinky 🤙) scan ho raha hai...");
+          }
 
-        const allFingersScanned = thumbDone && indexDone && middleDone && ringDone && pinkyDone;
+          if (isCurrentFingerDetected) {
+            stepFramesCountRef.current += 1;
+            const pct = Math.min(Math.round((stepFramesCountRef.current / REQUIRED_FRAMES) * 100), 100);
+            setScanStepProgress(pct);
 
-        if (!allFingersScanned) {
-          setTrackingStatus("Scanning fingers 1-by-1...");
-          return;
+            if (stepFramesCountRef.current >= REQUIRED_FRAMES) {
+              // Confirm current finger
+              playScanChime(440 + curStep * 70); // Chime pitch badhega har finger ke sath
+              setScanProgress((prev) => ({
+                ...prev,
+                ...(curStep === 1 && { thumb: true }),
+                ...(curStep === 2 && { index: true }),
+                ...(curStep === 3 && { middle: true }),
+                ...(curStep === 4 && { ring: true }),
+                ...(curStep === 5 && { pinky: true }),
+              }));
+
+              stepFramesCountRef.current = 0;
+              setScanStepProgress(0);
+
+              if (curStep < 5) {
+                activeStepRef.current = curStep + 1;
+                setActiveScanStep(curStep + 1);
+              } else {
+                activeStepRef.current = 6;
+                setActiveScanStep(6);
+                setIsCalibrated(true);
+                playScanChime(880); // Final success chime
+                toast.success("Right Hand Successfully Calibrated! Air Control ON ✓");
+              }
+            }
+          } else {
+            // Decay progress if finger lost
+            stepFramesCountRef.current = Math.max(0, stepFramesCountRef.current - 1);
+            setScanStepProgress(Math.round((stepFramesCountRef.current / REQUIRED_FRAMES) * 100));
+          }
+
+          return; // Calibration chalte waqt cursor move nahi hoga
         }
 
-        setIsCalibrated(true);
-        setTrackingStatus("Hand Calibrated ✓ Ready");
+        // 🎯 CALIBRATION COMPLETE: AIR CONTROL ACTIVE
+        setTrackingStatus("Air Control Active ✓");
 
-        // 🎯 MIRRORED EXPONENTIAL SMOOTHING CURSOR (Index Fingertip)
+        // Cursor coordinates (Index Tip landmark 8)
         const normX = Math.min(Math.max((indexTip.x - 0.15) / 0.7, 0), 1);
         const normY = Math.min(Math.max((indexTip.y - 0.15) / 0.7, 0), 1);
 
@@ -276,10 +338,10 @@ export function useAirKinetic(actions: KineticActions) {
 
         setCursorPos({ x: smoothX, y: smoothY });
 
-        // Hand scale reference (wrist to index joint)
+        // Hand scale (wrist to index joint)
         const handScale = Math.hypot(lm[5].x - wrist.x, lm[5].y - wrist.y) || 0.2;
 
-        // 🤏 PINCH TO CLICK
+        // 🤏 PINCH CLICK (Thumb Tip + Index Tip)
         const pinchDist = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y) / handScale;
         const isPinchingNow = pinchDist < 0.32;
 
@@ -289,6 +351,7 @@ export function useAirKinetic(actions: KineticActions) {
             isPinchingRef.current = true;
             lastPinchTimeRef.current = now;
             setDetectedGesture("Pinch Click");
+            playScanChime(660);
             dispatchRealClick(smoothX, smoothY);
           }
         } else {
@@ -301,7 +364,8 @@ export function useAirKinetic(actions: KineticActions) {
           indexTip.y < lm[6].y &&
           middleTip.y < lm[10].y &&
           ringTip.y > lm[14].y &&
-          pinkyTip.y > lm[18].y;
+          pinkyTip.y > lm[18].y &&
+          !isPinchingNow;
 
         if (isTwoFingerScroll) {
           const currentY = (indexTip.y + middleTip.y) / 2;
@@ -317,7 +381,7 @@ export function useAirKinetic(actions: KineticActions) {
           lastScrollYRef.current = null;
         }
 
-        // ✋ OPEN PALM (STOP GENERATION)
+        // ✋ OPEN PALM STOP
         const isOpenPalm =
           indexTip.y < lm[6].y &&
           middleTip.y < lm[10].y &&
@@ -325,7 +389,7 @@ export function useAirKinetic(actions: KineticActions) {
           pinkyTip.y < lm[18].y &&
           !isPinchingNow;
 
-        if (isOpenPalm && now - lastActionTimeRef.current > 1200) {
+        if (isOpenPalm && now - lastActionTimeRef.current > 1500) {
           lastActionTimeRef.current = now;
           setDetectedGesture("Open Palm (Stop)");
           actionsRef.current.onStop?.();
@@ -334,14 +398,13 @@ export function useAirKinetic(actions: KineticActions) {
 
       handsInstanceRef.current = hands;
 
-      // Safe Non-Blocking Frame Loop
       const processCameraFrame = async () => {
         if (!streamRef.current || !videoRef.current || videoRef.current.readyState < 2) {
           animFrameRef.current = requestAnimationFrame(processCameraFrame);
           return;
         }
 
-        if (!isProcessingFrameRef.current && handsInstanceRef.current) {
+        if (handsInstanceRef.current && !isProcessingFrameRef.current) {
           isProcessingFrameRef.current = true;
           try {
             await handsInstanceRef.current.send({ image: videoRef.current });
@@ -355,10 +418,10 @@ export function useAirKinetic(actions: KineticActions) {
 
       animFrameRef.current = requestAnimationFrame(processCameraFrame);
       setIsActive(true);
-      toast.success("Kinetic Active! Show hand to camera for 5-finger scan.");
+      toast.success("Kinetic Active! Camera ke aage Right hand layein.");
     } catch (err: any) {
       console.error("Kinetic Camera Init Error:", err);
-      toast.error("Could not start camera. Please check camera permissions.");
+      toast.error("Camera chalu nahi ho paya. Camera permissions allow karein.");
       stopKinetic();
     }
   }, [dispatchRealClick, stopKinetic]);
@@ -377,6 +440,8 @@ export function useAirKinetic(actions: KineticActions) {
     landmarks,
     isPinching,
     isCalibrated,
+    activeScanStep,
+    scanStepProgress,
     scanProgress,
     toggleKinetic: isActive ? stopKinetic : startKinetic,
   };
