@@ -322,6 +322,8 @@ const Index = () => {
     landmarks: kineticLandmarks,
     isPinching: isKineticPinching,
     detectedGesture: kineticGesture,
+    isCalibrated: isKineticCalibrated,
+    scanProgress: kineticScanProgress,
     toggleKinetic,
     } = useAirKinetic({
     onSmoothScroll: (deltaY: number) => {
@@ -1568,6 +1570,8 @@ Instructions:
                 detectedGesture={kineticGesture}
                 landmarks={kineticLandmarks}
                 trackingStatus={kineticStatus}
+                isCalibrated={isKineticCalibrated}
+                scanProgress={kineticScanProgress}
                 isJarvisActive={isJarvisActive}
                 liveTranscript={liveTranscript}
                 onToggle={toggleKinetic} 
